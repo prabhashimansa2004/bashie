@@ -1,7 +1,7 @@
-
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Heart, Mail, Lock } from "lucide-react";
+import { supabase } from "../supabase.js";
 import "./Auth.css";
 
 function Login() {
@@ -9,8 +9,11 @@ function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(e) {
+  const navigate = useNavigate();
+
+  async function handleSubmit(e) {
     e.preventDefault();
     setError("");
 
@@ -19,13 +22,51 @@ function Login() {
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       setError("Please enter a valid email address ♡");
       return;
     }
 
-    // Actual login will be connected to the backend later.
-    setError("Login will be available when we connect the backend ♡");
+    try {
+      setLoading(true);
+
+      const { data, error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+
+      if (loginError) {
+        setError(
+          loginError.message === "Invalid login credentials"
+            ? "Incorrect email or password ♡"
+            : loginError.message
+        );
+        return;
+      }
+
+      const user = data.user;
+
+      // Keep compatibility with existing Bashie profile UI.
+      localStorage.setItem(
+        "bashie_demo_user",
+        JSON.stringify({
+          email: user.email,
+          name:
+            user.user_metadata?.full_name ||
+            user.email?.split("@")[0] ||
+            "Bashie User",
+        })
+      );
+
+      navigate("/");
+    } catch {
+      setError("Something went wrong. Please try again ♡");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -43,14 +84,19 @@ function Login() {
         </div>
 
         <h1>Welcome Back!</h1>
+
         <p className="auth-subtitle">
           Your pretty little fashion world missed you ♡
         </p>
 
         <form onSubmit={handleSubmit} noValidate>
-          <label htmlFor="login-email">Email Address</label>
+          <label htmlFor="login-email">
+            Email Address
+          </label>
+
           <div className="auth-input-group">
             <Mail size={18} />
+
             <input
               id="login-email"
               type="email"
@@ -61,9 +107,13 @@ function Login() {
             />
           </div>
 
-          <label htmlFor="login-password">Password</label>
+          <label htmlFor="login-password">
+            Password
+          </label>
+
           <div className="auth-input-group">
             <Lock size={18} />
+
             <input
               id="login-password"
               type={showPassword ? "text" : "password"}
@@ -72,13 +122,20 @@ function Login() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
             />
+
             <button
               type="button"
               className="auth-eye-button"
               onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={
+                showPassword ? "Hide password" : "Show password"
+              }
             >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              {showPassword ? (
+                <EyeOff size={18} />
+              ) : (
+                <Eye size={18} />
+              )}
             </button>
           </div>
 
@@ -88,13 +145,18 @@ function Login() {
             </p>
           )}
 
-          <button type="submit" className="auth-submit">
-            Log In ♡
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Log In ♡"}
           </button>
         </form>
 
         <p className="auth-switch">
-          New to Bashie? <Link to="/register">Create an Account</Link>
+          New to Bashie?{" "}
+          <Link to="/register">Create an Account</Link>
         </p>
 
         <Link to="/" className="auth-back">

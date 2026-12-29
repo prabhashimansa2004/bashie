@@ -14,7 +14,7 @@ import Community from "./pages/Community.jsx";
 import Wardrobe from "./pages/Wardrobe.jsx";
 import AIStylist from "./pages/AIStylist.jsx";
 import { ShopProvider } from "./context/ShopContext.jsx";
-
+import ProductDetails from "./pages/ProductDetails.jsx";
 import "./index.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
@@ -24,6 +24,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Routes>
           <Route path="/" element={<App />} />
           <Route path="/shop" element={<Shop />} />
+          <Route path="/product/:id" element={<ProductDetails />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Login />} />

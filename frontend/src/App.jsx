@@ -47,38 +47,39 @@ const products = [
 function App() {
   return (
     <div className="app">
+
       <div className="announcement">
         A little pink, a lot of style ♡ Welcome to Bashie
       </div>
 
       <header className="header">
-        <a href="#" className="logo">bashie<span>♡</span></a>
+        <a href="/" className="logo">
+          bashie<span>♡</span>
+        </a>
 
-        
-<nav className="navigation">
-  <a href="#home">Home</a>
-  <a href="/shop">Shop</a>
-  <a href="#arrivals">New Arrivals</a>
-  <a href="/community">Community</a>
-  <a href="/wardrobe">Wardrobe</a>
-  <a href="/stylist">AI Stylist</a>
-</nav>
-
+        <nav className="navigation">
+          <a href="/">Home</a>
+          <a href="/shop">Shop</a>
+          <a href="/#arrivals">New Arrivals</a>
+          <a href="/community">Community</a>
+          <a href="/wardrobe">Wardrobe</a>
+          <a href="/stylist">AI Stylist</a>
+        </nav>
 
         <div className="header-icons">
-  <a href="/shop" aria-label="Shop">
-    <Search size={20} />
-  </a>
-  <a href="/wishlist" aria-label="Wishlist">
-    <Heart size={20} />
-  </a>
-  <a href="/cart" aria-label="Shopping bag">
-    <ShoppingBag size={20} />
-  </a>
-  <a href="/login" aria-label="Login">
-  <UserRound size={20} />
-</a>
-</div>
+          <a href="/shop" aria-label="Search">
+            <Search size={20} />
+          </a>
+          <a href="/wishlist" aria-label="Wishlist">
+            <Heart size={20} />
+          </a>
+          <a href="/cart" aria-label="Shopping Bag">
+            <ShoppingBag size={20} />
+          </a>
+          <a href="/login" aria-label="Login">
+            <UserRound size={20} />
+          </a>
+        </div>
       </header>
 
       <main>
@@ -94,9 +95,10 @@ function App() {
               Explore Collection <ArrowRight size={17} />
             </a>
           </div>
+
           <div className="hero-image">
             <img
-              src="images/bashie-hero.jpg.png"
+              src="/images/bashie-hero.jpg.png"
               alt="Fashion editorial"
             />
           </div>
@@ -108,9 +110,10 @@ function App() {
           <p className="section-description">
             Something lovely for every mood and moment.
           </p>
+
           <div className="category-grid">
             {categories.map((category) => (
-              <a href="#arrivals" className="category-card" key={category.name}>
+              <a href="/shop" className="category-card" key={category.name}>
                 <img src={category.image} alt={category.name} />
                 <div className="category-label">
                   <h3>{category.name}</h3>
@@ -134,7 +137,10 @@ function App() {
                 <div className="product-image">
                   <img src={product.image} alt={product.name} />
                   <span className="new-tag">NEW</span>
-                  <button className="wishlist" aria-label={`Wishlist ${product.name}`}>
+                  <button
+                    className="wishlist"
+                    aria-label={`Wishlist ${product.name}`}
+                  >
                     <Heart size={19} />
                   </button>
                 </div>
@@ -152,24 +158,34 @@ function App() {
             Outfit inspiration made just for you. Discover a new way
             to express your style with Bashie's future AI stylist.
           </p>
-          <span className="coming-soon">Something lovely is on the way ♡</span>
+          <span className="coming-soon">
+            Something lovely is on the way ♡
+          </span>
         </section>
       </main>
 
       <footer className="footer">
         <div>
-          <a href="#" className="logo">bashie<span>♡</span></a>
+          <a href="/" className="logo">
+            bashie<span>♡</span>
+          </a>
           <p>Your Style. Your Story.</p>
         </div>
+
         <div className="footer-links">
-          <a href="#home">Home</a>
-          <a href="#categories">Shop</a>
-          <a href="#arrivals">New Arrivals</a>
-          <a href="#stylist">AI Stylist</a>
+          <a href="/">Home</a>
+          <a href="/shop">Shop</a>
+          <a href="/#arrivals">New Arrivals</a>
+          <a href="/stylist">AI Stylist</a>
         </div>
-       <Camera size={22} />
-        <p className="copyright">© 2026 Bashie. Made with love ♡</p>
+
+        <Camera size={22} />
+
+        <p className="copyright">
+          © 2026 Bashie. Made with love ♡
+        </p>
       </footer>
+
     </div>
   );
 }

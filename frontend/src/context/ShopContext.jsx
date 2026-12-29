@@ -26,29 +26,51 @@ export function ShopProvider({ children }) {
 
   function addToCart(product) {
     setCart((current) => {
-      const existing = current.find((item) => item.id === product.id);
+      const existing = current.find(
+        (item) =>
+          item.id === product.id &&
+          item.selectedSize === product.selectedSize &&
+          item.selectedColor === product.selectedColor
+      );
 
       if (existing) {
         return current.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
+          item === existing
+            ? { ...item, quantity: item.quantity + (product.quantity || 1) }
             : item
         );
       }
 
-      return [...current, { ...product, quantity: 1 }];
+      return [
+        ...current,
+        {
+          ...product,
+          quantity: product.quantity || 1,
+        },
+      ];
     });
   }
 
-  function removeFromCart(id) {
-    setCart((current) => current.filter((item) => item.id !== id));
+  function removeFromCart(id, selectedSize, selectedColor) {
+    setCart((current) =>
+      current.filter(
+        (item) =>
+          !(
+            item.id === id &&
+            item.selectedSize === selectedSize &&
+            item.selectedColor === selectedColor
+          )
+      )
+    );
   }
 
-  function changeQuantity(id, amount) {
+  function changeQuantity(id, amount, selectedSize, selectedColor) {
     setCart((current) =>
       current
         .map((item) =>
-          item.id === id
+          item.id === id &&
+          item.selectedSize === selectedSize &&
+          item.selectedColor === selectedColor
             ? { ...item, quantity: item.quantity + amount }
             : item
         )
@@ -64,7 +86,11 @@ export function ShopProvider({ children }) {
     );
   }
 
-  const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
+  const cartCount = cart.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
   const cartTotal = cart.reduce(
     (total, item) => total + item.price * item.quantity,
     0
@@ -90,8 +116,10 @@ export function ShopProvider({ children }) {
 
 export function useShop() {
   const context = useContext(ShopContext);
+
   if (!context) {
     throw new Error("useShop must be used inside ShopProvider");
   }
+
   return context;
 }

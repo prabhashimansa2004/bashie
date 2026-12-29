@@ -58,8 +58,7 @@ const starterPosts = [
     handle: "@ellafashion",
     category: "Minimal",
     caption: "Neutral tones for a calm and pretty day 🤍",
-    image:
-     "https://elnove.com/cdn/shop/articles/flat-lay-arrangement-of-five-timeless-knitwear-pieces-on-a-cream-linen-background-including-a-crewneck-sweater-open-front-cardigan-ribbed-knit-top-cable-knit-sweater-and-v-neck-cardig_edaa7093-ecc5-4831-bd9c-e1af54f90e37.png?v=1772090165&width=1248",
+    image: "/images/ella-knitwear.png",
     liked: false,
     comments: [],
   },
