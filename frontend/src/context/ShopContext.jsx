@@ -1,5 +1,10 @@
-
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 const ShopContext = createContext(null);
 
@@ -13,8 +18,15 @@ function loadSaved(key) {
 }
 
 export function ShopProvider({ children }) {
-  const [cart, setCart] = useState(() => loadSaved("bashie-cart"));
-  const [wishlist, setWishlist] = useState(() => loadSaved("bashie-wishlist"));
+  const [cart, setCart] = useState(() =>
+    loadSaved("bashie-cart")
+  );
+
+  const [wishlist, setWishlist] = useState(() =>
+    loadSaved("bashie-wishlist")
+  );
+
+  const [cartToast, setCartToast] = useState(null);
 
   useEffect(() => {
     localStorage.setItem("bashie-cart", JSON.stringify(cart));
@@ -36,7 +48,10 @@ export function ShopProvider({ children }) {
       if (existing) {
         return current.map((item) =>
           item === existing
-            ? { ...item, quantity: item.quantity + (product.quantity || 1) }
+            ? {
+                ...item,
+                quantity: item.quantity + (product.quantity || 1),
+              }
             : item
         );
       }
@@ -49,7 +64,17 @@ export function ShopProvider({ children }) {
         },
       ];
     });
+
+    setCartToast({
+      id: Date.now(),
+      name: product.name,
+      image: product.image,
+    });
   }
+
+  const clearCartToast = useCallback(() => {
+    setCartToast(null);
+  }, []);
 
   function removeFromCart(id, selectedSize, selectedColor) {
     setCart((current) =>
@@ -71,7 +96,10 @@ export function ShopProvider({ children }) {
           item.id === id &&
           item.selectedSize === selectedSize &&
           item.selectedColor === selectedColor
-            ? { ...item, quantity: item.quantity + amount }
+            ? {
+                ...item,
+                quantity: item.quantity + amount,
+              }
             : item
         )
         .filter((item) => item.quantity > 0)
@@ -103,7 +131,9 @@ export function ShopProvider({ children }) {
         wishlist,
         cartCount,
         cartTotal,
+        cartToast,
         addToCart,
+        clearCartToast,
         removeFromCart,
         changeQuantity,
         toggleWishlist,

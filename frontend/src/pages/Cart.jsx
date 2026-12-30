@@ -118,9 +118,9 @@ function Cart() {
 
             <p>Shipping and discounts will be calculated later.</p>
 
-            <button disabled className="shopping-link">
-              Checkout Coming Soon
-            </button>
+           <Link to="/checkout" className="shopping-link">
+  Proceed to Checkout
+</Link>
           </aside>
         </div>
       )}
