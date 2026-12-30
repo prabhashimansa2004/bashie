@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Lock, ShoppingBag } from "lucide-react";
@@ -14,6 +15,43 @@ const initialForm = {
   postal_code: "",
 };
 
+function formatMeasurementName(name) {
+  return name
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (letter) => letter.toUpperCase());
+}
+
+function getCheckoutErrorMessage(err) {
+  const message = err?.message || "";
+
+  if (
+    message.toLowerCase().includes("not enough stock") ||
+    message.toLowerCase().includes("stock")
+  ) {
+    return `${message} Please update your cart and try again.`;
+  }
+
+  if (
+    message.toLowerCase().includes("combination is unavailable")
+  ) {
+    return "This product option is no longer available. Please return to the product page and select another option.";
+  }
+
+  if (
+    message.toLowerCase().includes("product in your cart is no longer available")
+  ) {
+    return "One of the products in your cart is no longer available. Please update your cart.";
+  }
+
+  if (
+    message.toLowerCase().includes("please log in")
+  ) {
+    return "Your session has expired. Please log in again.";
+  }
+
+  return message || "Something went wrong. Please try again.";
+}
+
 function Checkout() {
   const { cart } = useShop();
   const navigate = useNavigate();
@@ -27,11 +65,12 @@ function Checkout() {
     let active = true;
 
     async function loadUser() {
-      const { data, error } = await supabase.auth.getUser();
+      const { data, error: userError } =
+        await supabase.auth.getUser();
 
       if (!active) return;
 
-      if (error || !data?.user) {
+      if (userError || !data?.user) {
         navigate("/login");
         return;
       }
@@ -65,14 +104,53 @@ function Checkout() {
       ...current,
       [name]: value,
     }));
+
+    if (error) {
+      setError("");
+    }
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (loading) return;
+
     setError("");
 
     if (!cart || cart.length === 0) {
       setError("Your cart is empty.");
+      return;
+    }
+
+    if (
+      !form.customer_name.trim() ||
+      !form.email.trim() ||
+      !form.phone.trim() ||
+      !form.address.trim() ||
+      !form.city.trim()
+    ) {
+      setError("Please complete all required delivery details.");
+      return;
+    }
+
+    // Validate cart items before sending the order.
+    const invalidItem = cart.some((item) => {
+      const productId = Number(item.id);
+      const quantity = Number(item.quantity);
+
+      return (
+        !Number.isSafeInteger(productId) ||
+        productId <= 0 ||
+        !Number.isInteger(quantity) ||
+        quantity < 1 ||
+        quantity > 20
+      );
+    });
+
+    if (invalidItem) {
+      setError(
+        "Your cart contains an invalid product or quantity. Please update your cart."
+      );
       return;
     }
 
@@ -82,8 +160,13 @@ function Checkout() {
       const items = cart.map((item) => ({
         product_id: Number(item.id),
         quantity: Number(item.quantity),
-        selected_size: item.selectedSize || null,
-        selected_color: item.selectedColor || null,
+
+        // These values must match product_variants in Supabase.
+        selected_size: item.selectedSize || "One Size",
+        selected_color: item.selectedColor || "Default",
+        selected_material: item.selectedMaterial || "Default",
+
+        measurements: item.measurements || {},
       }));
 
       const { data, error: orderError } = await supabase.rpc(
@@ -99,20 +182,23 @@ function Checkout() {
         }
       );
 
-      if (orderError) throw orderError;
+      if (orderError) {
+        throw orderError;
+      }
 
       const order = Array.isArray(data) ? data[0] : data;
 
       if (!order?.order_id) {
-        throw new Error("Order was created, but its confirmation could not be loaded.");
+        throw new Error(
+          "Order confirmation could not be loaded. Please check your orders before trying again."
+        );
       }
 
       navigate(`/order-success/${order.order_id}`);
     } catch (err) {
       console.error("Checkout error:", err);
-      setError(
-        err.message || "Something went wrong. Please try again."
-      );
+
+      setError(getCheckoutErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -131,12 +217,19 @@ function Checkout() {
       <div className="checkout-message">
         <ShoppingBag size={35} />
         <h2>Your cart is empty</h2>
+
         <Link to="/shop" className="checkout-back-link">
           Continue Shopping
         </Link>
       </div>
     );
   }
+
+  const subtotal = cart.reduce(
+    (total, item) =>
+      total + Number(item.price) * Number(item.quantity),
+    0
+  );
 
   return (
     <div className="checkout-page">
@@ -160,16 +253,23 @@ function Checkout() {
         <div className="checkout-heading">
           <span>ALMOST YOURS ♡</span>
           <h1>Checkout</h1>
-          <p>Just a few details before your Bashie order is ready.</p>
+
+          <p>
+            Just a few details before your Bashie order is ready.
+          </p>
         </div>
 
         <div className="checkout-layout">
-          <form className="checkout-form" onSubmit={handleSubmit}>
+          <form
+            className="checkout-form"
+            onSubmit={handleSubmit}
+          >
             <section className="checkout-section">
               <h2>01. Contact Information</h2>
 
               <label>
                 Full Name
+
                 <input
                   type="text"
                   name="customer_name"
@@ -183,6 +283,7 @@ function Checkout() {
 
               <label>
                 Email Address
+
                 <input
                   type="email"
                   name="email"
@@ -196,6 +297,7 @@ function Checkout() {
 
               <label>
                 Phone Number
+
                 <input
                   type="tel"
                   name="phone"
@@ -213,6 +315,7 @@ function Checkout() {
 
               <label>
                 Street Address
+
                 <textarea
                   name="address"
                   value={form.address}
@@ -227,6 +330,7 @@ function Checkout() {
               <div className="checkout-input-row">
                 <label>
                   City
+
                   <input
                     type="text"
                     name="city"
@@ -240,6 +344,7 @@ function Checkout() {
 
                 <label>
                   Postal Code
+
                   <input
                     type="text"
                     name="postal_code"
@@ -254,7 +359,11 @@ function Checkout() {
             </section>
 
             {error && (
-              <div className="checkout-error" role="alert">
+              <div
+                className="checkout-error"
+                role="alert"
+                aria-live="polite"
+              >
                 {error}
               </div>
             )}
@@ -264,7 +373,9 @@ function Checkout() {
               className="checkout-submit"
               disabled={loading}
             >
-              {loading ? "Placing Your Order..." : "Place Order ♡"}
+              {loading
+                ? "Placing Your Order..."
+                : "Place Order ♡"}
             </button>
 
             <p className="checkout-note">
@@ -279,7 +390,7 @@ function Checkout() {
               {cart.map((item, index) => (
                 <div
                   className="checkout-item"
-                  key={`${item.id}-${item.selectedSize || ""}-${item.selectedColor || ""}-${index}`}
+                  key={`${item.id}-${item.selectedSize || ""}-${item.selectedColor || ""}-${item.selectedMaterial || ""}-${index}`}
                 >
                   <img
                     src={item.image}
@@ -294,14 +405,29 @@ function Checkout() {
                     )}
 
                     {item.selectedColor && (
-                      <p>Color: {item.selectedColor}</p>
+                      <p>Colour: {item.selectedColor}</p>
+                    )}
+
+                    {item.selectedMaterial && (
+                      <p>Material: {item.selectedMaterial}</p>
+                    )}
+
+                    {Object.entries(item.measurements || {}).map(
+                      ([name, value]) => (
+                        <p key={name}>
+                          {formatMeasurementName(name)}: {value} cm
+                        </p>
+                      )
                     )}
 
                     <p>Qty: {item.quantity}</p>
                   </div>
 
                   <strong>
-                    Rs. {(Number(item.price) * Number(item.quantity)).toLocaleString("en-LK")}
+                    Rs.{" "}
+                    {(
+                      Number(item.price) * Number(item.quantity)
+                    ).toLocaleString("en-LK")}
                   </strong>
                 </div>
               ))}
@@ -309,12 +435,9 @@ function Checkout() {
 
             <div className="checkout-summary-total">
               <span>Subtotal</span>
+
               <strong>
-                Rs. {cart.reduce(
-                  (total, item) =>
-                    total + Number(item.price) * Number(item.quantity),
-                  0
-                ).toLocaleString("en-LK")}
+                Rs. {subtotal.toLocaleString("en-LK")}
               </strong>
             </div>
 

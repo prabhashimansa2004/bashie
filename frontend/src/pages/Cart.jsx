@@ -1,8 +1,13 @@
-
 import { Link } from "react-router-dom";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { useShop } from "../context/ShopContext.jsx";
 import "./ShoppingPages.css";
+
+function formatMeasurementName(name) {
+  return name
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (letter) => letter.toUpperCase());
+}
 
 function Cart() {
   const {
@@ -35,75 +40,128 @@ function Cart() {
       ) : (
         <div className="shopping-layout">
           <div className="shopping-items">
-            {cart.map((item) => (
-              <article
-                className="shopping-item"
-                key={`${item.id}-${item.selectedSize || "default"}-${item.selectedColor || "default"}`}
-              >
-                <img src={item.image} alt={item.name} />
+            {cart.map((item) => {
+              const measurements = item.measurements || {};
 
-                <div className="shopping-item-info">
-                  <h3>{item.name}</h3>
+              const itemKey = JSON.stringify([
+                item.id,
+                item.selectedSize || "",
+                item.selectedColor || "",
+                item.selectedMaterial || "",
+                measurements,
+              ]);
 
-                  <p>
-                    Rs. {item.price.toLocaleString("en-LK")}
-                  </p>
+              return (
+                <article
+                  className="shopping-item"
+                  key={itemKey}
+                >
+                  <img src={item.image} alt={item.name} />
 
-                  {item.selectedSize && (
-                    <p>Size: {item.selectedSize}</p>
-                  )}
+                  <div className="shopping-item-info">
+                    <h3>{item.name}</h3>
 
-                  {item.selectedColor && (
-                    <p>Colour: {item.selectedColor}</p>
-                  )}
+                    <p>
+                      Rs.{" "}
+                      {Number(item.price).toLocaleString("en-LK")}
+                    </p>
 
-                  <div className="quantity-controls">
+                    {item.selectedSize && (
+                      <p>Size: {item.selectedSize}</p>
+                    )}
+
+                    {item.selectedColor && (
+                      <p className="cart-selected-colour">
+                        Colour:
+                        {item.selectedColorHex && (
+                          <span
+                            className="cart-colour-dot"
+                            style={{
+                              backgroundColor: item.selectedColorHex,
+                            }}
+                          />
+                        )}
+                        {item.selectedColor}
+                      </p>
+                    )}
+
+                    {item.selectedMaterial && (
+                      <p>Material: {item.selectedMaterial}</p>
+                    )}
+
+                    {Object.keys(measurements).length > 0 && (
+                      <div className="cart-custom-measurements">
+                        <p>
+                          <strong>Custom Measurements ♡</strong>
+                        </p>
+
+                        {Object.entries(measurements).map(
+                          ([name, value]) => (
+                            <p key={name}>
+                              {formatMeasurementName(name)}: {value} cm
+                            </p>
+                          )
+                        )}
+                      </div>
+                    )}
+
+                    <div className="quantity-controls">
+                      <button
+                        type="button"
+                        aria-label="Decrease quantity"
+                        onClick={() =>
+                          changeQuantity(
+                            item.id,
+                            -1,
+                            item.selectedSize,
+                            item.selectedColor,
+                            item.selectedMaterial,
+                            item.measurements
+                          )
+                        }
+                      >
+                        <Minus size={15} />
+                      </button>
+
+                      <span>{item.quantity}</span>
+
+                      <button
+                        type="button"
+                        aria-label="Increase quantity"
+                        onClick={() =>
+                          changeQuantity(
+                            item.id,
+                            1,
+                            item.selectedSize,
+                            item.selectedColor,
+                            item.selectedMaterial,
+                            item.measurements
+                          )
+                        }
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+
                     <button
-                      aria-label="Decrease quantity"
+                      type="button"
+                      className="remove-item"
                       onClick={() =>
-                        changeQuantity(
+                        removeFromCart(
                           item.id,
-                          -1,
                           item.selectedSize,
-                          item.selectedColor
+                          item.selectedColor,
+                          item.selectedMaterial,
+                          item.measurements
                         )
                       }
                     >
-                      <Minus size={15} />
-                    </button>
-
-                    <span>{item.quantity}</span>
-
-                    <button
-                      aria-label="Increase quantity"
-                      onClick={() =>
-                        changeQuantity(
-                          item.id,
-                          1,
-                          item.selectedSize,
-                          item.selectedColor
-                        )
-                      }
-                    >
-                      <Plus size={15} />
+                      <Trash2 size={15} /> Remove
                     </button>
                   </div>
-
-                  <button
-                    className="remove-item"
-                    onClick={() =>
-                      removeFromCart(
-                        item.id,
-                        item.selectedSize,
-                        item.selectedColor
-                      )
-                    }
-                  >
-                    <Trash2 size={15} /> Remove
-                  </button>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
 
           <aside className="order-summary">
@@ -118,9 +176,9 @@ function Cart() {
 
             <p>Shipping and discounts will be calculated later.</p>
 
-           <Link to="/checkout" className="shopping-link">
-  Proceed to Checkout
-</Link>
+            <Link to="/checkout" className="shopping-link">
+              Proceed to Checkout
+            </Link>
           </aside>
         </div>
       )}

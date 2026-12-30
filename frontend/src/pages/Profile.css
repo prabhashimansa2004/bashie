@@ -989,3 +989,439 @@
     width: 100%;
   }
 }
+
+/* =====================================
+   BASHIE - MY ORDERS
+===================================== */
+
+.profile-orders-section {
+  margin: 35px 0;
+  padding: 28px;
+  background: #fff;
+  border: 1px solid #f3e4eb;
+  border-radius: 20px;
+  box-shadow: 0 5px 22px rgba(176, 112, 140, 0.045);
+  scroll-margin-top: 25px;
+}
+
+.profile-orders-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.profile-orders-heading h2 {
+  margin: 0;
+  font-family: 'Playfair Display', serif;
+  font-size: 27px;
+  color: #674657;
+}
+
+.profile-orders-heading > div > p:last-child {
+  margin: 7px 0 0;
+  color: #a18794;
+  font-size: 12px;
+}
+
+.profile-orders-heading > svg {
+  color: #c17c99;
+  flex-shrink: 0;
+}
+
+/* Loading and Empty */
+
+.profile-orders-message {
+  padding: 35px 15px;
+  text-align: center;
+  color: #a17f90;
+  font-size: 13px;
+  background: #fff8fa;
+  border-radius: 14px;
+}
+
+.profile-orders-error {
+  color: #b45c70;
+  background: #fff0f1;
+}
+
+.profile-orders-empty {
+  padding: 38px 20px;
+  text-align: center;
+  background: linear-gradient(135deg, #fff3f7, #fffafd);
+  border: 1px solid #f5e0e9;
+  border-radius: 16px;
+}
+
+.profile-orders-empty-icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 15px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  color: #c17c99;
+}
+
+.profile-orders-empty h3 {
+  margin: 0 0 8px;
+  color: #a96584;
+  font-size: 17px;
+}
+
+.profile-orders-empty p {
+  color: #a18a95;
+  font-size: 12px;
+  margin: 0 0 20px;
+}
+
+.profile-orders-shop-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 20px;
+  border-radius: 25px;
+  background: #e9aec3;
+  color: white;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: 0.2s;
+}
+
+.profile-orders-shop-link:hover {
+  background: #d58ba7;
+  transform: translateY(-2px);
+}
+
+/* Order Cards */
+
+.profile-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profile-order-card {
+  overflow: hidden;
+  border: 1px solid #f1e1e8;
+  border-radius: 15px;
+  background: #fffdfd;
+}
+
+.profile-order-summary {
+  width: 100%;
+  padding: 17px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  border: none;
+  background: #fff8fa;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.profile-order-summary:hover {
+  background: #fff1f6;
+}
+
+.profile-order-main {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.profile-order-icon {
+  width: 43px;
+  height: 43px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: white;
+  color: #bd7793;
+}
+
+.profile-order-heading-text h3 {
+  margin: 0 0 6px;
+  color: #704d5f;
+  font-size: 14px;
+}
+
+.profile-order-heading-text p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: #a18a95;
+  font-size: 11px;
+}
+
+.profile-order-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+
+.profile-order-right > strong {
+  color: #b96f90;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.profile-order-right > svg {
+  color: #b9859c;
+  transition: transform 0.2s;
+}
+
+.profile-order-right > svg.order-chevron-open {
+  transform: rotate(180deg);
+}
+
+/* Status Labels */
+
+.profile-order-status {
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: capitalize;
+  background: #fff0dc;
+  color: #b17b3d;
+}
+
+.profile-order-status.status-confirmed {
+  background: #edf5ff;
+  color: #6387b6;
+}
+
+.profile-order-status.status-processing {
+  background: #f3edff;
+  color: #9273bc;
+}
+
+.profile-order-status.status-shipped {
+  background: #eaf5ff;
+  color: #5284b5;
+}
+
+.profile-order-status.status-delivered {
+  background: #edf8ef;
+  color: #638e6c;
+}
+
+.profile-order-status.status-cancelled {
+  background: #fff0f1;
+  color: #bd6676;
+}
+
+/* Expanded Order Details */
+
+.profile-order-details {
+  padding: 20px;
+  border-top: 1px solid #f3e4eb;
+  animation: orderDetailsAppear 0.2s ease;
+}
+
+@keyframes orderDetailsAppear {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.profile-order-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 17px;
+  background: #fff7fa;
+  border-radius: 12px;
+}
+
+.profile-order-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.profile-order-meta span {
+  color: #aa8d9a;
+  font-size: 10px;
+}
+
+.profile-order-meta strong {
+  color: #79566a;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.profile-order-items-title {
+  margin: 22px 0 13px;
+  color: #a96584;
+  font-size: 14px;
+}
+
+.profile-order-items {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.profile-order-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid #f3e5eb;
+  border-radius: 12px;
+  background: white;
+}
+
+.profile-order-item > img {
+  width: 75px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 9px;
+  background: #fff0f5;
+  flex-shrink: 0;
+}
+
+.profile-order-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-order-item-info h5 {
+  margin: 2px 0 7px;
+  color: #704d5f;
+  font-size: 13px;
+}
+
+.profile-order-item-info p {
+  margin: 4px 0;
+  color: #99808d;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.profile-order-item-price {
+  color: #b96f90;
+  font-size: 12px;
+  white-space: nowrap;
+  padding-top: 3px;
+}
+
+.profile-order-measurements {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 9px;
+  padding: 10px;
+  border-radius: 9px;
+  background: #fff3f7;
+  color: #896b7b;
+  font-size: 10px;
+}
+
+.profile-order-measurements strong {
+  color: #a85479;
+  margin-bottom: 3px;
+}
+
+.profile-order-no-items {
+  padding: 15px;
+  color: #a18a95;
+  font-size: 12px;
+  background: #fff8fa;
+  border-radius: 10px;
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .profile-orders-section {
+    padding: 20px 13px;
+  }
+
+  .profile-orders-heading h2 {
+    font-size: 23px;
+  }
+
+  .profile-order-summary {
+    padding: 13px 10px;
+    align-items: flex-start;
+  }
+
+  .profile-order-main {
+    gap: 9px;
+  }
+
+  .profile-order-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .profile-order-heading-text h3 {
+    font-size: 12px;
+  }
+
+  .profile-order-heading-text p {
+    font-size: 9px;
+  }
+
+  .profile-order-right {
+    gap: 7px;
+  }
+
+  .profile-order-status {
+    font-size: 9px;
+    padding: 5px 7px;
+  }
+
+  .profile-order-right > strong {
+    font-size: 10px;
+  }
+
+  .profile-order-details {
+    padding: 13px 10px;
+  }
+
+  .profile-order-meta {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .profile-order-item {
+    gap: 9px;
+    padding: 9px;
+    flex-wrap: wrap;
+  }
+
+  .profile-order-item > img {
+    width: 62px;
+    height: 75px;
+  }
+
+  .profile-order-item-info h5 {
+    font-size: 12px;
+  }
+
+  .profile-order-item-price {
+    margin-left: auto;
+    font-size: 11px;
+  }
+}

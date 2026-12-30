@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useCallback,
@@ -15,6 +16,39 @@ function loadSaved(key) {
   } catch {
     return [];
   }
+}
+
+function normalizeMeasurements(measurements) {
+  if (!measurements || typeof measurements !== "object") {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(measurements)
+      .filter(
+        ([, value]) =>
+          value !== "" && value !== null && value !== undefined
+      )
+      .sort(([a], [b]) => a.localeCompare(b))
+  );
+}
+
+function sameMeasurements(first, second) {
+  return (
+    JSON.stringify(normalizeMeasurements(first)) ===
+    JSON.stringify(normalizeMeasurements(second))
+  );
+}
+
+function isSameCartVariant(item, product) {
+  return (
+    String(item.id) === String(product.id) &&
+    (item.selectedSize || "") === (product.selectedSize || "") &&
+    (item.selectedColor || "") === (product.selectedColor || "") &&
+    (item.selectedMaterial || "") ===
+      (product.selectedMaterial || "") &&
+    sameMeasurements(item.measurements, product.measurements)
+  );
 }
 
 export function ShopProvider({ children }) {
@@ -37,32 +71,51 @@ export function ShopProvider({ children }) {
   }, [wishlist]);
 
   function addToCart(product) {
+    const newProduct = {
+      ...product,
+      measurements: normalizeMeasurements(product.measurements),
+      quantity: Math.max(1, Number(product.quantity) || 1),
+      availableStock: Number(product.availableStock ?? 0),
+    };
+
+    const existing = cart.find((item) =>
+      isSameCartVariant(item, newProduct)
+    );
+
+    const existingQuantity = existing
+      ? Number(existing.quantity || 0)
+      : 0;
+
+    const availableStock = newProduct.availableStock;
+
+    if (existingQuantity + newProduct.quantity > availableStock) {
+      return {
+        success: false,
+        message: `Only ${Math.max(
+          0,
+          availableStock - existingQuantity
+        )} more item(s) available ♡`,
+      };
+    }
+
     setCart((current) => {
-      const existing = current.find(
-        (item) =>
-          item.id === product.id &&
-          item.selectedSize === product.selectedSize &&
-          item.selectedColor === product.selectedColor
+      const matchingItem = current.find((item) =>
+        isSameCartVariant(item, newProduct)
       );
 
-      if (existing) {
+      if (matchingItem) {
         return current.map((item) =>
-          item === existing
+          isSameCartVariant(item, newProduct)
             ? {
                 ...item,
-                quantity: item.quantity + (product.quantity || 1),
+                availableStock,
+                quantity: item.quantity + newProduct.quantity,
               }
             : item
         );
       }
 
-      return [
-        ...current,
-        {
-          ...product,
-          quantity: product.quantity || 1,
-        },
-      ];
+      return [...current, newProduct];
     });
 
     setCartToast({
@@ -70,57 +123,92 @@ export function ShopProvider({ children }) {
       name: product.name,
       image: product.image,
     });
+
+    return { success: true };
   }
 
   const clearCartToast = useCallback(() => {
     setCartToast(null);
   }, []);
 
-  function removeFromCart(id, selectedSize, selectedColor) {
+  function removeFromCart(
+    id,
+    selectedSize,
+    selectedColor,
+    selectedMaterial,
+    measurements
+  ) {
     setCart((current) =>
       current.filter(
         (item) =>
           !(
-            item.id === id &&
-            item.selectedSize === selectedSize &&
-            item.selectedColor === selectedColor
+            String(item.id) === String(id) &&
+            (item.selectedSize || "") === (selectedSize || "") &&
+            (item.selectedColor || "") === (selectedColor || "") &&
+            (item.selectedMaterial || "") ===
+              (selectedMaterial || "") &&
+            sameMeasurements(item.measurements, measurements)
           )
       )
     );
   }
 
-  function changeQuantity(id, amount, selectedSize, selectedColor) {
+  function changeQuantity(
+    id,
+    amount,
+    selectedSize,
+    selectedColor,
+    selectedMaterial,
+    measurements
+  ) {
     setCart((current) =>
       current
-        .map((item) =>
-          item.id === id &&
-          item.selectedSize === selectedSize &&
-          item.selectedColor === selectedColor
-            ? {
-                ...item,
-                quantity: item.quantity + amount,
-              }
-            : item
-        )
+        .map((item) => {
+          const matches =
+            String(item.id) === String(id) &&
+            (item.selectedSize || "") === (selectedSize || "") &&
+            (item.selectedColor || "") === (selectedColor || "") &&
+            (item.selectedMaterial || "") ===
+              (selectedMaterial || "") &&
+            sameMeasurements(item.measurements, measurements);
+
+          if (!matches) return item;
+
+          const nextQuantity = item.quantity + amount;
+          const stock = Number(item.availableStock ?? Infinity);
+
+          if (nextQuantity > stock) return item;
+
+          return {
+            ...item,
+            quantity: nextQuantity,
+          };
+        })
         .filter((item) => item.quantity > 0)
     );
   }
 
   function toggleWishlist(product) {
     setWishlist((current) =>
-      current.some((item) => item.id === product.id)
-        ? current.filter((item) => item.id !== product.id)
+      current.some(
+        (item) => String(item.id) === String(product.id)
+      )
+        ? current.filter(
+            (item) => String(item.id) !== String(product.id)
+          )
         : [...current, product]
     );
   }
 
   const cartCount = cart.reduce(
-    (total, item) => total + item.quantity,
+    (total, item) => total + Number(item.quantity || 0),
     0
   );
 
   const cartTotal = cart.reduce(
-    (total, item) => total + item.price * item.quantity,
+    (total, item) =>
+      total +
+      Number(item.price || 0) * Number(item.quantity || 0),
     0
   );
 

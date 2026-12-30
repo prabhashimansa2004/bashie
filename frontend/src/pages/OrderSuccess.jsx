@@ -1,8 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CheckCircle2, Package, ShoppingBag } from "lucide-react";
+import {
+  CheckCircle2,
+  Package,
+  ShoppingBag,
+} from "lucide-react";
 import { supabase } from "../supabase.js";
 import "./OrderSuccess.css";
+
+function formatMeasurementName(name) {
+  return name
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (letter) => letter.toUpperCase());
+}
 
 function OrderSuccess() {
   const { id } = useParams();
@@ -47,7 +57,9 @@ function OrderSuccess() {
         }
       } catch (err) {
         if (active) {
-          setError(err.message || "Unable to load order details.");
+          setError(
+            err.message || "Unable to load order details."
+          );
         }
       } finally {
         if (active) setLoading(false);
@@ -62,7 +74,11 @@ function OrderSuccess() {
   }, [id]);
 
   if (loading) {
-    return <div className="order-success-loading">Loading your order...</div>;
+    return (
+      <div className="order-success-loading">
+        Loading your order...
+      </div>
+    );
   }
 
   if (error || !order) {
@@ -89,7 +105,8 @@ function OrderSuccess() {
         <h1>Order Placed!</h1>
 
         <p className="order-success-description">
-          Your order has been successfully placed. Thank you for choosing Bashie!
+          Your order has been successfully placed. Thank you for
+          choosing Bashie!
         </p>
 
         <div className="order-success-number">
@@ -100,7 +117,9 @@ function OrderSuccess() {
         <div className="order-success-details">
           <div>
             <span>Order Status</span>
-            <strong className="order-status">{order.status}</strong>
+            <strong className="order-status">
+              {order.status}
+            </strong>
           </div>
 
           <div>
@@ -127,40 +146,72 @@ function OrderSuccess() {
             Order Items
           </h2>
 
-          {items.map((item) => (
-            <div className="order-success-item" key={item.id}>
-              <img
-                src={item.product_image || "/images/placeholder.png"}
-                alt={item.product_name}
-              />
+          {items.map((item) => {
+            const measurements = item.measurements || {};
 
-              <div>
-                <h3>{item.product_name}</h3>
+            return (
+              <div
+                className="order-success-item"
+                key={item.id}
+              >
+                <img
+                  src={
+                    item.product_image ||
+                    "/images/placeholder.png"
+                  }
+                  alt={item.product_name}
+                />
 
-                {item.selected_size && (
-                  <p>Size: {item.selected_size}</p>
-                )}
+                <div className="order-success-item-info">
+                  <h3>{item.product_name}</h3>
 
-                {item.selected_color && (
-                  <p>Color: {item.selected_color}</p>
-                )}
+                  {item.selected_size && (
+                    <p>Size: {item.selected_size}</p>
+                  )}
 
-                <p>Quantity: {item.quantity}</p>
+                  {item.selected_color && (
+                    <p>Colour: {item.selected_color}</p>
+                  )}
+
+                  {item.selected_material && (
+                    <p>Material: {item.selected_material}</p>
+                  )}
+
+                  {Object.entries(measurements).map(
+                    ([name, value]) => (
+                      <p key={name}>
+                        {formatMeasurementName(name)}: {value} cm
+                      </p>
+                    )
+                  )}
+
+                  <p>Quantity: {item.quantity}</p>
+                </div>
+
+                <strong>
+                  Rs.{" "}
+                  {(
+                    Number(item.unit_price) *
+                    Number(item.quantity)
+                  ).toLocaleString("en-LK")}
+                </strong>
               </div>
-
-              <strong>
-                Rs. {(Number(item.unit_price) * Number(item.quantity)).toLocaleString("en-LK")}
-              </strong>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className="order-success-actions">
-          <Link to="/profile" className="order-profile-button">
+          <Link
+            to="/profile"
+            className="order-profile-button"
+          >
             View My Orders
           </Link>
 
-          <Link to="/shop" className="order-shop-button">
+          <Link
+            to="/shop"
+            className="order-shop-button"
+          >
             <ShoppingBag size={16} />
             Continue Shopping
           </Link>
