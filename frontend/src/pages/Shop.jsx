@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useMemo, useState } from "react";
 import {
   Heart,
   Search,
@@ -6,15 +7,59 @@ import {
   CheckCircle2,
   X,
   ArrowRight,
+  Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+
 import "./Shop.css";
 import { useShop } from "../context/ShopContext.jsx";
 import { supabase } from "../supabase.js";
 
+const CATEGORY_CONFIG = [
+  {
+    label: "Dresses",
+    matches: ["dress", "dresses"],
+  },
+  {
+    label: "Tops",
+    matches: ["top", "tops", "blouse", "blouses"],
+  },
+  {
+    label: "Jeans",
+    matches: ["jean", "jeans", "denim", "denims"],
+  },
+  {
+    label: "Skirts",
+    matches: ["skirt", "skirts"],
+  },
+];
+
+const NEW_ARRIVAL_NAMES = [
+  "Pink Petal Ruffle Dress",
+  "Mint Cloud Cozy Top",
+  "Soft Summer Dress",
+];
+
+function normalizeCategory(category) {
+  return (category || "").trim().toLowerCase();
+}
+
+function getCategoryLabel(category) {
+  const normalized = normalizeCategory(category);
+
+  const matched = CATEGORY_CONFIG.find((item) =>
+    item.matches.includes(normalized)
+  );
+
+  return matched?.label || null;
+}
+
+function isNewArrival(product) {
+  return NEW_ARRIVAL_NAMES.includes(product.name);
+}
+
 function Shop() {
   const {
-    addToCart,
     toggleWishlist,
     wishlist,
     cartCount,
@@ -28,7 +73,6 @@ function Shop() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Automatically hide notification
   useEffect(() => {
     if (!cartToast) return;
 
@@ -39,7 +83,6 @@ function Shop() {
     return () => clearTimeout(timer);
   }, [cartToast, clearCartToast]);
 
-  // Fetch products from Supabase
   useEffect(() => {
     let isMounted = true;
 
@@ -47,21 +90,26 @@ function Shop() {
       setLoading(true);
       setError("");
 
-      const { data, error } = await supabase
+      const { data, error: fetchError } = await supabase
         .from("products")
         .select("*")
         .order("id", { ascending: true });
 
       if (!isMounted) return;
 
-      if (error) {
-        console.error("Product loading error:", error.message);
+      if (fetchError) {
+        console.error("Product loading error:", fetchError.message);
         setError("Couldn't load products. Please try again ♡");
         setLoading(false);
         return;
       }
 
-      setProducts(data || []);
+      // Display only the four approved clothing categories.
+      const clothingProducts = (data || []).filter(
+        (product) => getCategoryLabel(product.category) !== null
+      );
+
+      setProducts(clothingProducts);
       setLoading(false);
     }
 
@@ -72,100 +120,63 @@ function Shop() {
     };
   }, []);
 
-  // Search and category filtering
-  const filteredProducts = products.filter((product) => {
-    const productName = (product.name || "").toLowerCase();
-    const productCategory = (product.category || "").toLowerCase();
-    const searchValue = search.toLowerCase();
+  const filteredProducts = useMemo(() => {
+    const searchValue = search.trim().toLowerCase();
 
-    const matchesCategory =
-      category === "All" || product.category === category;
+    let result = products.filter((product) => {
+      const productName = (product.name || "").toLowerCase();
+      const productCategory = getCategoryLabel(product.category) || "";
 
-    const matchesSearch =
-      productName.includes(searchValue) ||
-      productCategory.includes(searchValue);
+      const matchesSearch =
+        productName.includes(searchValue) ||
+        productCategory.toLowerCase().includes(searchValue);
 
-    return matchesCategory && matchesSearch;
-  });
+      const matchesCategory =
+        category === "All" ||
+        (category === "New Arrivals"
+          ? isNewArrival(product)
+          : getCategoryLabel(product.category) === category);
+
+      return matchesSearch && matchesCategory;
+    });
+
+    if (category === "New Arrivals") {
+      result = [...result].sort(
+        (a, b) =>
+          NEW_ARRIVAL_NAMES.indexOf(a.name) -
+          NEW_ARRIVAL_NAMES.indexOf(b.name)
+      );
+    }
+
+    return result;
+  }, [products, category, search]);
 
   return (
     <div className="shop-page">
-
-      {/* Add to Bag Notification */}
       {cartToast && (
         <div
           key={cartToast.id}
           role="status"
           aria-live="polite"
-          style={{
-            position: "fixed",
-            top: "22px",
-            right: "22px",
-            zIndex: 9999,
-            width: "min(370px, calc(100vw - 32px))",
-            background: "#fff",
-            border: "1px solid #f0d9e4",
-            borderRadius: "16px",
-            padding: "15px",
-            boxShadow: "0 10px 35px rgba(126, 75, 99, 0.16)",
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            animation: "bashieToastIn 0.3s ease",
-          }}
+          className="shop-toast"
         >
-          <div
-            style={{
-              width: "42px",
-              height: "42px",
-              borderRadius: "50%",
-              background: "#fcecf3",
-              color: "#bd7897",
-              display: "grid",
-              placeItems: "center",
-              flexShrink: 0,
-            }}
-          >
+          <div className="shop-toast-icon">
             <CheckCircle2 size={23} />
           </div>
 
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div
-              style={{
-                color: "#a96988",
-                fontSize: "13px",
-                fontWeight: 700,
-                marginBottom: "4px",
-              }}
-            >
+          <div className="shop-toast-content">
+            <div className="shop-toast-title">
               Added to Bag! ♡
             </div>
 
-            <div
-              style={{
-                color: "#927b88",
-                fontSize: "12px",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
+            <div className="shop-toast-description">
               {cartToast.name} was added successfully.
             </div>
 
             <Link
               to="/cart"
               onClick={clearCartToast}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                marginTop: "9px",
-                color: "#b66e90",
-                fontSize: "12px",
-                fontWeight: 700,
-                textDecoration: "none",
-              }}
+              className="shop-toast-link"
             >
               View My Bag
               <ArrowRight size={14} />
@@ -176,107 +187,132 @@ function Shop() {
             type="button"
             onClick={clearCartToast}
             aria-label="Dismiss notification"
-            style={{
-              border: "none",
-              background: "transparent",
-              color: "#b99baa",
-              cursor: "pointer",
-              padding: "5px",
-              alignSelf: "flex-start",
-            }}
+            className="shop-toast-close"
           >
             <X size={17} />
           </button>
         </div>
       )}
 
-      {/* Quick Navigation */}
       <div className="shop-quick-links">
         <Link to="/">♡ Home</Link>
 
         <Link to="/wishlist">
-          ♡ My Wishlist
+          <Heart size={16} />
+          My Wishlist
         </Link>
 
-        <Link
-          to="/cart"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "7px",
-          }}
-        >
+        <Link to="/cart" className="shop-bag-link">
           <ShoppingBag size={17} />
           My Bag
-
-          <span
-            style={{
-              minWidth: "21px",
-              height: "21px",
-              padding: "0 6px",
-              borderRadius: "50px",
-              background: cartCount > 0 ? "#c982a2" : "#f5e7ee",
-              color: cartCount > 0 ? "#fff" : "#a78395",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "11px",
-              fontWeight: 700,
-            }}
-          >
-            {cartCount}
-          </span>
+          <span className="shop-cart-count">{cartCount}</span>
         </Link>
       </div>
 
-      {/* Shop Heading */}
       <div className="shop-heading">
         <p>♡ FIND YOUR FAVOURITES ♡</p>
 
         <h1>
-          Shop All the <span>Cute Things</span>
+          A Little Something <span>Lovely</span>
         </h1>
 
         <p>
-          Pretty pieces for every mood, moment and style.
+          Discover pretty clothing pieces made for your everyday moments.
         </p>
       </div>
 
-      {/* Search and Category Filters */}
+      <section className="shop-category-section">
+        <div className="shop-section-heading">
+          <div>
+            <span>FIND YOUR STYLE</span>
+            <h2>Shop by Category</h2>
+          </div>
+        </div>
+
+        <div className="shop-category-tabs">
+          <button
+            type="button"
+            className={category === "All" ? "active" : ""}
+            onClick={() => setCategory("All")}
+          >
+            All
+          </button>
+
+          {CATEGORY_CONFIG.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className={category === item.label ? "active" : ""}
+              onClick={() => setCategory(item.label)}
+            >
+              {item.label}
+            </button>
+          ))}
+
+          <button
+            type="button"
+            className={category === "New Arrivals" ? "active" : ""}
+            onClick={() => setCategory("New Arrivals")}
+          >
+            <Sparkles size={15} />
+            New Arrivals
+          </button>
+        </div>
+      </section>
+
       <div className="shop-controls">
         <div className="shop-search">
           <Search size={18} />
 
           <input
             type="text"
-            placeholder="Search cute finds..."
+            placeholder="Search your favourite clothing..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
           />
-        </div>
 
-        <div className="shop-filters">
-          {["All", "Dresses", "Tops", "Accessories"].map((item) => (
+          {search && (
             <button
-              key={item}
               type="button"
-              className={category === item ? "active" : ""}
-              onClick={() => setCategory(item)}
+              className="shop-clear-search"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
             >
-              {item}
+              <X size={16} />
             </button>
-          ))}
+          )}
         </div>
       </div>
 
-      {/* Loading State */}
+      <div className="shop-results-heading">
+        <div>
+          <span>
+            {category === "New Arrivals"
+              ? "JUST ARRIVED ♡"
+              : "MADE FOR YOUR STYLE"}
+          </span>
+
+          <h2>
+            {category === "All"
+              ? "All Our Lovely Finds"
+              : category}
+          </h2>
+        </div>
+
+        {!loading && !error && (
+          <p>
+            {filteredProducts.length}{" "}
+            {filteredProducts.length === 1 ? "piece" : "pieces"}
+          </p>
+        )}
+      </div>
+
       {loading && (
         <div className="no-products">
           Loading your cute finds... ♡
         </div>
       )}
 
-      {/* Error State */}
       {!loading && error && (
         <div className="no-products">
           <p>{error}</p>
@@ -291,99 +327,97 @@ function Shop() {
         </div>
       )}
 
-      {/* Product Cards */}
-      {!loading && !error && (
+      {!loading && !error && filteredProducts.length > 0 && (
         <div className="shop-products">
           {filteredProducts.map((product) => {
             const isWishlisted = wishlist.some(
-              (item) => item.id === product.id
+              (item) => Number(item.id) === Number(product.id)
             );
+
+            const newArrival = isNewArrival(product);
 
             return (
               <div className="shop-product-card" key={product.id}>
-
-                {/* Product Image and Wishlist */}
                 <div className="shop-product-image">
                   <Link to={`/product/${product.id}`}>
                     <img
                       src={product.image}
                       alt={product.name}
+                      loading="lazy"
                     />
                   </Link>
 
+                  {newArrival && (
+                    <span className="shop-new-badge">
+                      NEW IN ♡
+                    </span>
+                  )}
+
                   <button
                     type="button"
+                    className="shop-wishlist-button"
                     aria-label={`Toggle wishlist for ${product.name}`}
                     aria-pressed={isWishlisted}
                     onClick={() => toggleWishlist(product)}
-                    style={{
-                      color: isWishlisted ? "#e65b93" : "#333",
-                    }}
                   >
                     <Heart
                       size={19}
-                      fill={
-                        isWishlisted ? "currentColor" : "none"
-                      }
+                      fill={isWishlisted ? "currentColor" : "none"}
                     />
                   </button>
                 </div>
 
-                {/* Product Information */}
-                <h3>
+                <div className="shop-product-info">
+                  <span className="shop-product-category">
+                    {getCategoryLabel(product.category)}
+                  </span>
+
+                  <h3>
+                    <Link to={`/product/${product.id}`}>
+                      {product.name}
+                    </Link>
+                  </h3>
+
+                  <p className="shop-product-price">
+                    Rs.{" "}
+                    {Number(product.price).toLocaleString("en-LK")}
+                  </p>
+
                   <Link
                     to={`/product/${product.id}`}
-                    style={{
-                      color: "inherit",
-                      textDecoration: "none",
-                    }}
+                    className="shop-add-button"
                   >
-                    {product.name}
+                    <ShoppingBag size={16} />
+                    Select Options
                   </Link>
-                </h3>
-
-                <p>
-                  Rs. {Number(product.price).toLocaleString("en-LK")}
-                </p>
-
-                {/* Add to Bag */}
-                <button
-                  type="button"
-                  className="shop-add-button"
-                  onClick={() => addToCart(product)}
-                >
-                  <ShoppingBag size={16} />
-                  Add to Bag
-                </button>
+                </div>
               </div>
             );
           })}
         </div>
       )}
 
-      {/* No Products Found */}
       {!loading && !error && filteredProducts.length === 0 && (
-        <p className="no-products">
-          No cute finds matched your search ♡
-        </p>
+        <div className="shop-empty-state">
+          <Search size={30} />
+
+          <h3>No cute clothing finds found ♡</h3>
+
+          <p>
+            Try another category or search for something else.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              setCategory("All");
+              setSearch("");
+            }}
+          >
+            View All Products
+          </button>
+        </div>
       )}
-
-      <style>
-        {`
-          @keyframes bashieToastIn {
-            from {
-              opacity: 0;
-              transform: translateY(-12px);
-            }
-
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-        `}
-      </style>
-
     </div>
   );
 }

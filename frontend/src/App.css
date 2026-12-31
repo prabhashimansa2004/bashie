@@ -393,3 +393,50 @@ em {
     gap: 16px;
   }
 }
+
+.home-product-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.home-product-link h3 {
+  margin-top: 14px;
+}
+
+.home-product-link p {
+  margin-top: 6px;
+}
+
+.home-view-product {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  color: #b76e8c;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: gap 0.2s ease;
+}
+
+.home-view-product:hover {
+  gap: 12px;
+}
+
+.home-loading {
+  text-align: center;
+  padding: 35px 10px;
+  color: #a47789;
+  font-size: 14px;
+}
+
+.arrivals-shop-link {
+  display: flex;
+  justify-content: center;
+  margin-top: 38px;
+}
+
+.arrivals-shop-link .primary-button {
+  text-decoration: none;
+}
