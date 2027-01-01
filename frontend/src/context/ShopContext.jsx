@@ -127,6 +127,11 @@ export function ShopProvider({ children }) {
     return { success: true };
   }
 
+  const clearCart = useCallback(() => {
+    setCart([]);
+    setCartToast(null);
+  }, []);
+
   const clearCartToast = useCallback(() => {
     setCartToast(null);
   }, []);
@@ -221,6 +226,7 @@ export function ShopProvider({ children }) {
         cartTotal,
         cartToast,
         addToCart,
+        clearCart,
         clearCartToast,
         removeFromCart,
         changeQuantity,

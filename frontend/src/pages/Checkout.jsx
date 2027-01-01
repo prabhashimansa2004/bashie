@@ -38,14 +38,14 @@ function getCheckoutErrorMessage(err) {
   }
 
   if (
-    message.toLowerCase().includes("product in your cart is no longer available")
+    message.toLowerCase().includes(
+      "product in your cart is no longer available"
+    )
   ) {
     return "One of the products in your cart is no longer available. Please update your cart.";
   }
 
-  if (
-    message.toLowerCase().includes("please log in")
-  ) {
+  if (message.toLowerCase().includes("please log in")) {
     return "Your session has expired. Please log in again.";
   }
 
@@ -53,7 +53,7 @@ function getCheckoutErrorMessage(err) {
 }
 
 function Checkout() {
-  const { cart } = useShop();
+  const { cart, clearCart } = useShop();
   const navigate = useNavigate();
 
   const [form, setForm] = useState(initialForm);
@@ -133,7 +133,6 @@ function Checkout() {
       return;
     }
 
-    // Validate cart items before sending the order.
     const invalidItem = cart.some((item) => {
       const productId = Number(item.id);
       const quantity = Number(item.quantity);
@@ -161,7 +160,6 @@ function Checkout() {
         product_id: Number(item.id),
         quantity: Number(item.quantity),
 
-        // These values must match product_variants in Supabase.
         selected_size: item.selectedSize || "One Size",
         selected_color: item.selectedColor || "Default",
         selected_material: item.selectedMaterial || "Default",
@@ -194,7 +192,12 @@ function Checkout() {
         );
       }
 
-      navigate(`/order-success/${order.order_id}`);
+      // Clear cart only after successful order confirmation.
+      clearCart();
+
+      navigate(`/order-success/${order.order_id}`, {
+        replace: true,
+      });
     } catch (err) {
       console.error("Checkout error:", err);
 
@@ -352,7 +355,6 @@ function Checkout() {
                     onChange={handleChange}
                     placeholder="Postal code"
                     maxLength={20}
-                    required
                   />
                 </label>
               </div>
