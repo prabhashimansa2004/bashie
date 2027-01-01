@@ -18,6 +18,13 @@ import {
 import { supabase } from "../supabase.js";
 import "./AdminDashboard.css";
 
+const ALLOWED_CATEGORIES = [
+  "Dresses",
+  "Tops",
+  "Jeans",
+  "Skirts",
+];
+
 const formatPrice = (value) =>
   `Rs. ${Number(value || 0).toLocaleString("en-LK", {
     maximumFractionDigits: 2,
@@ -48,6 +55,7 @@ function AdminDashboard() {
 
   async function loadDashboard(showRefresh = false) {
     if (showRefresh) setRefreshing(true);
+
     setError("");
 
     try {
@@ -82,22 +90,17 @@ function AdminDashboard() {
       const [
         productsResult,
         ordersResult,
-        stockResult,
         recentResult,
         chartResult,
       ] = await Promise.all([
         supabase
           .from("products")
-          .select("*", { count: "exact", head: true }),
+          .select("id, category")
+          .in("category", ALLOWED_CATEGORIES),
 
         supabase
           .from("orders")
           .select("id,total,status,created_at"),
-
-        supabase
-          .from("product_variants")
-          .select("*", { count: "exact", head: true })
-          .lte("stock_quantity", 5),
 
         supabase
           .from("orders")
@@ -114,14 +117,33 @@ function AdminDashboard() {
 
       if (productsResult.error) throw productsResult.error;
       if (ordersResult.error) throw ordersResult.error;
-      if (stockResult.error) throw stockResult.error;
       if (recentResult.error) throw recentResult.error;
       if (chartResult.error) throw chartResult.error;
+
+      const clothingProducts = productsResult.data || [];
+      const clothingProductIds = clothingProducts.map(
+        (product) => product.id
+      );
+
+      let lowStockCount = 0;
+
+      if (clothingProductIds.length > 0) {
+        const { count, error: stockError } = await supabase
+          .from("product_variants")
+          .select("id", { count: "exact", head: true })
+          .in("product_id", clothingProductIds)
+          .lte("stock_quantity", 5);
+
+        if (stockError) throw stockError;
+
+        lowStockCount = count ?? 0;
+      }
 
       const allOrders = ordersResult.data || [];
 
       const orderValue = allOrders.reduce(
-        (sum, order) => sum + Number(order.total || 0),
+        (sum, order) =>
+          sum + Number(order.total || 0),
         0
       );
 
@@ -129,6 +151,7 @@ function AdminDashboard() {
 
       for (let i = 6; i >= 0; i--) {
         const date = new Date();
+
         date.setDate(date.getDate() - i);
         date.setHours(0, 0, 0, 0);
 
@@ -145,7 +168,8 @@ function AdminDashboard() {
             );
           })
           .reduce(
-            (sum, order) => sum + Number(order.total || 0),
+            (sum, order) =>
+              sum + Number(order.total || 0),
             0
           );
 
@@ -159,17 +183,20 @@ function AdminDashboard() {
       }
 
       setStats({
-        products: productsResult.count ?? 0,
+        products: clothingProducts.length,
         orders: allOrders.length,
         orderValue,
-        lowStock: stockResult.count ?? 0,
+        lowStock: lowStockCount,
       });
 
       setRecentOrders(recentResult.data || []);
       setChartData(days);
     } catch (err) {
       console.error("Dashboard error:", err);
-      setError(err.message || "Unable to load dashboard.");
+
+      setError(
+        err.message || "Unable to load dashboard."
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -178,21 +205,14 @@ function AdminDashboard() {
 
   useEffect(() => {
     loadDashboard();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      loadDashboard();
-    });
-
-    return () => subscription.unsubscribe();
   }, []);
 
   async function handleLogout() {
-    const { error } = await supabase.auth.signOut();
+    const { error: logoutError } =
+      await supabase.auth.signOut();
 
-    if (error) {
-      setError(error.message);
+    if (logoutError) {
+      setError(logoutError.message);
       return;
     }
 
@@ -207,7 +227,10 @@ function AdminDashboard() {
   if (loading) {
     return (
       <div className="admin-loading">
-        <LoaderCircle size={32} className="loading-icon" />
+        <LoaderCircle
+          size={32}
+          className="loading-icon"
+        />
         <p>Preparing your little store...</p>
       </div>
     );
@@ -225,7 +248,9 @@ function AdminDashboard() {
           <small>THE ADMIN SPACE</small>
         </Link>
 
-        <div className="admin-menu-label">MENU</div>
+        <div className="admin-menu-label">
+          MENU
+        </div>
 
         <nav className="admin-nav">
           <a href="#overview" className="active">
@@ -251,7 +276,9 @@ function AdminDashboard() {
 
         <div className="admin-sidebar-note">
           <Sparkles size={20} />
-          <p>A little love goes into every order.</p>
+          <p>
+            A little love goes into every order.
+          </p>
           <span>Keep your store lovely ♡</span>
         </div>
 
@@ -271,7 +298,9 @@ function AdminDashboard() {
             <p className="admin-welcome">
               YOUR LITTLE BUSINESS SPACE ♡
             </p>
+
             <h1>Good day, Admin!</h1>
+
             <span>
               Here's what's happening in your store.
             </span>
@@ -286,7 +315,9 @@ function AdminDashboard() {
             >
               <RefreshCw
                 size={16}
-                className={refreshing ? "loading-icon" : ""}
+                className={
+                  refreshing ? "loading-icon" : ""
+                }
               />
               Refresh
             </button>
@@ -304,15 +335,22 @@ function AdminDashboard() {
           </div>
         )}
 
-        <section id="overview" className="admin-section">
+        <section
+          id="overview"
+          className="admin-section"
+        >
           <div className="admin-heading">
             <div>
               <p className="admin-eyebrow">
                 A LITTLE OVERVIEW
               </p>
+
               <h2>Your Store at a Glance</h2>
             </div>
-            <span className="heading-decoration">✿</span>
+
+            <span className="heading-decoration">
+              ✿
+            </span>
           </div>
 
           <div className="admin-stats-grid">
@@ -323,9 +361,12 @@ function AdminDashboard() {
                 </div>
                 <ArrowUpRight size={19} />
               </div>
+
               <p>Total Products</p>
               <h3>{stats.products}</h3>
-              <span>Products in your store</span>
+              <span>
+                Clothing products in your store
+              </span>
             </article>
 
             <article className="admin-stat-card card-lavender">
@@ -335,6 +376,7 @@ function AdminDashboard() {
                 </div>
                 <ArrowUpRight size={19} />
               </div>
+
               <p>Total Orders</p>
               <h3>{stats.orders}</h3>
               <span>All recorded orders</span>
@@ -347,9 +389,12 @@ function AdminDashboard() {
                 </div>
                 <ArrowUpRight size={19} />
               </div>
+
               <p>Total Order Value</p>
               <h3>{formatPrice(stats.orderValue)}</h3>
-              <span>Combined value of all orders</span>
+              <span>
+                Combined value of recorded orders
+              </span>
             </article>
 
             <article className="admin-stat-card card-green">
@@ -359,9 +404,12 @@ function AdminDashboard() {
                 </div>
                 <ArrowUpRight size={19} />
               </div>
+
               <p>Low Stock Variants</p>
               <h3>{stats.lowStock}</h3>
-              <span>Variants with 5 or fewer items</span>
+              <span>
+                Clothing variants with 5 or fewer items
+              </span>
             </article>
           </div>
         </section>
@@ -373,8 +421,10 @@ function AdminDashboard() {
                 <p className="admin-eyebrow">
                   THE LAST 7 DAYS
                 </p>
+
                 <h2>Order Activity ♡</h2>
               </div>
+
               <span className="panel-icon">
                 <TrendingUp size={20} />
               </span>
@@ -386,7 +436,10 @@ function AdminDashboard() {
 
             <div className="sales-chart">
               {chartData.map((day) => (
-                <div className="chart-column" key={day.key}>
+                <div
+                  className="chart-column"
+                  key={day.key}
+                >
                   <span className="chart-tooltip">
                     {formatPrice(day.total)}
                   </span>
@@ -398,7 +451,8 @@ function AdminDashboard() {
                         height: `${
                           day.total > 0
                             ? Math.max(
-                                (day.total / maxChartValue) * 100,
+                                (day.total / maxChartValue) *
+                                  100,
                                 5
                               )
                             : 3
@@ -421,8 +475,10 @@ function AdminDashboard() {
                 <p className="admin-eyebrow">
                   INVENTORY CHECK
                 </p>
+
                 <h2>Stock Reminder</h2>
               </div>
+
               <span className="panel-icon">
                 <Boxes size={20} />
               </span>
@@ -432,14 +488,19 @@ function AdminDashboard() {
               <div className="stock-reminder-icon">
                 <AlertCircle size={25} />
               </div>
+
               <h3>
                 {stats.lowStock} variants need attention
               </h3>
+
               <p>
-                Check your inventory and keep your favourite
-                pieces available.
+                Check your inventory and keep your
+                favourite pieces available.
               </p>
-              <a href="#stock">Manage Inventory ↗</a>
+
+              <a href="#stock">
+                Manage Inventory ↗
+              </a>
             </div>
           </div>
         </section>
@@ -453,8 +514,10 @@ function AdminDashboard() {
               <p className="admin-eyebrow">
                 FRESH FROM YOUR STORE
               </p>
+
               <h2>Recent Orders</h2>
             </div>
+
             <a href="#orders" className="see-all">
               Latest 5
             </a>
@@ -463,8 +526,12 @@ function AdminDashboard() {
           {recentOrders.length === 0 ? (
             <div className="admin-empty">
               <ShoppingBag size={30} />
+
               <h3>No orders yet ♡</h3>
-              <p>Your new orders will appear here.</p>
+
+              <p>
+                Your new orders will appear here.
+              </p>
             </div>
           ) : (
             <div className="orders-table-wrapper">
@@ -483,9 +550,19 @@ function AdminDashboard() {
                   {recentOrders.map((order) => (
                     <tr key={order.id}>
                       <td>#{order.id}</td>
-                      <td>{order.customer_name}</td>
-                      <td>{formatDate(order.created_at)}</td>
-                      <td>{formatPrice(order.total)}</td>
+
+                      <td>
+                        {order.customer_name || "Customer"}
+                      </td>
+
+                      <td>
+                        {formatDate(order.created_at)}
+                      </td>
+
+                      <td>
+                        {formatPrice(order.total)}
+                      </td>
+
                       <td>
                         <span className="order-status">
                           {order.status || "Unknown"}
@@ -506,10 +583,14 @@ function AdminDashboard() {
             className="shortcut-card"
           >
             <Package size={24} />
+
             <div>
               <h3>Product Studio</h3>
-              <p>Manage your Bashie collection.</p>
+              <p>
+                Manage your Bashie collection.
+              </p>
             </div>
+
             <span>Explore Studio ↗</span>
           </Link>
 
@@ -519,10 +600,14 @@ function AdminDashboard() {
             className="shortcut-card"
           >
             <Boxes size={24} />
+
             <div>
               <h3>Inventory Room</h3>
-              <p>Keep track of every variant.</p>
+              <p>
+                Keep track of every variant.
+              </p>
             </div>
+
             <span>Coming next ♡</span>
           </a>
         </section>

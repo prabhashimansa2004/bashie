@@ -22,7 +22,6 @@ import {
 import { useShop } from "../context/ShopContext.jsx";
 import "./ProductDetails.css";
 
-// Colour shades used by Bashie clothing products.
 const COLOR_HEX = {
   "Dusty Rose": "#C9859D",
   "Soft Ivory": "#F3E9D8",
@@ -35,6 +34,12 @@ const COLOR_HEX = {
   "Lavender Mist": "#C9BEDD",
   "Mint Green": "#B8D8C1",
   "Soft Pink": "#F1C5D3",
+  "Sky Blue": "#B9D3E8",
+  "Chocolate Brown": "#806052",
+  Red: "#C94A55",
+  Navy: "#283A63",
+  Grey: "#A7A7A7",
+  Beige: "#D8C3A5",
 };
 
 const measurementFields = {
@@ -78,8 +83,7 @@ const sizeCharts = {
       },
       {
         label: "Dress Length",
-        description:
-          "Measure from the shoulder down to the desired hemline.",
+        description: "Measure from the shoulder down to the desired hemline.",
       },
     ],
   },
@@ -108,24 +112,19 @@ const sizeCharts = {
       },
       {
         label: "Top Length",
-        description:
-          "Measure from the highest shoulder point to the hem.",
+        description: "Measure from the highest shoulder point to the hem.",
       },
     ],
   },
 };
 
-// Only Dresses and Tops are supported.
 function normalizeCategory(category = "") {
   const value = String(category).trim().toLowerCase();
 
-  if (["dress", "dresses"].includes(value)) {
-    return "Dresses";
-  }
-
-  if (["top", "tops", "blouse", "blouses"].includes(value)) {
-    return "Tops";
-  }
+  if (["dress", "dresses"].includes(value)) return "Dresses";
+  if (["top", "tops", "blouse", "blouses"].includes(value)) return "Tops";
+  if (["jean", "jeans", "denim"].includes(value)) return "Jeans";
+  if (["skirt", "skirts"].includes(value)) return "Skirts";
 
   return null;
 }
@@ -133,13 +132,8 @@ function normalizeCategory(category = "") {
 function getMeasurementFields(category = "") {
   const normalized = normalizeCategory(category);
 
-  if (normalized === "Dresses") {
-    return measurementFields.dresses;
-  }
-
-  if (normalized === "Tops") {
-    return measurementFields.tops;
-  }
+  if (normalized === "Dresses") return measurementFields.dresses;
+  if (normalized === "Tops") return measurementFields.tops;
 
   return [];
 }
@@ -147,13 +141,8 @@ function getMeasurementFields(category = "") {
 function getSizeChart(category = "") {
   const normalized = normalizeCategory(category);
 
-  if (normalized === "Dresses") {
-    return sizeCharts.dresses;
-  }
-
-  if (normalized === "Tops") {
-    return sizeCharts.tops;
-  }
+  if (normalized === "Dresses") return sizeCharts.dresses;
+  if (normalized === "Tops") return sizeCharts.tops;
 
   return null;
 }
@@ -169,19 +158,31 @@ function getReviews(productId) {
   }
 }
 
+function isDefaultOption(value) {
+  const normalized = String(value || "").trim().toLowerCase();
+
+  return (
+    !normalized ||
+    normalized === "default" ||
+    normalized === "one size"
+  );
+}
+
 function getUniqueValues(variants, key) {
   return [
     ...new Set(
       variants
-        .map((variant) => variant[key])
-        .filter(
-          (value) =>
-            value &&
-            value !== "One Size" &&
-            value !== "Default"
-        )
+        .map((variant) => String(variant[key] || "").trim())
+        .filter((value) => !isDefaultOption(value))
     ),
   ];
+}
+
+function sameOption(first, second) {
+  return (
+    String(first || "").trim().toLowerCase() ===
+    String(second || "").trim().toLowerCase()
+  );
 }
 
 function ProductDetails() {
@@ -194,12 +195,10 @@ function ProductDetails() {
     cartCount,
   } = useShop();
 
-  // Product data.
   const [product, setProduct] = useState(null);
   const [productLoading, setProductLoading] = useState(true);
   const [productError, setProductError] = useState("");
 
-  // Product selections.
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColor, setSelectedColor] = useState(null);
   const [selectedMaterial, setSelectedMaterial] = useState("");
@@ -207,17 +206,16 @@ function ProductDetails() {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
-  // Size guide.
   const [showSizeGuide, setShowSizeGuide] = useState(false);
   const [sizeUnit, setSizeUnit] = useState("cm");
   const sizeGuideRef = useRef(null);
 
-  // Stock.
   const [stockVariants, setStockVariants] = useState([]);
   const [stockLoading, setStockLoading] = useState(true);
   const [stockError, setStockError] = useState("");
 
-  // Reviews.
+  const [colorImages, setColorImages] = useState([]);
+
   const [reviews, setReviews] = useState(() => getReviews(id));
   const [loadedReviewProduct, setLoadedReviewProduct] = useState(id);
   const [reviewName, setReviewName] = useState("");
@@ -228,7 +226,7 @@ function ProductDetails() {
   const [reviewError, setReviewError] = useState("");
   const photoInputRef = useRef(null);
 
-  // Load product from Supabase.
+  // Load product.
   useEffect(() => {
     let isMounted = true;
 
@@ -247,9 +245,7 @@ function ProductDetails() {
 
       if (error) {
         console.error("Product loading error:", error);
-        setProductError(
-          "Unable to load this product. Please try again."
-        );
+        setProductError("Unable to load this product. Please try again.");
         setProductLoading(false);
         return;
       }
@@ -262,7 +258,6 @@ function ProductDetails() {
 
       const category = normalizeCategory(data.category);
 
-      // Do not display unsupported product categories.
       if (!category) {
         setProduct(null);
         setProductLoading(false);
@@ -292,7 +287,7 @@ function ProductDetails() {
     };
   }, [id]);
 
-  // Load stock variants for the selected product.
+  // Load stock variants.
   useEffect(() => {
     let isMounted = true;
 
@@ -303,18 +298,14 @@ function ProductDetails() {
 
       const { data, error } = await supabase
         .from("product_variants")
-        .select(
-          "id, product_id, size, color, material, stock_quantity"
-        )
+        .select("id, product_id, size, color, material, stock_quantity")
         .eq("product_id", Number(id));
 
       if (!isMounted) return;
 
       if (error) {
         console.error("Stock loading error:", error);
-        setStockError(
-          "Unable to load stock availability. Please try again."
-        );
+        setStockError("Unable to load stock availability. Please try again.");
         setStockLoading(false);
         return;
       }
@@ -335,7 +326,39 @@ function ProductDetails() {
     };
   }, [id, product]);
 
-  // Reset product-specific selections when the URL changes.
+  // Load colour images.
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadColorImages() {
+      const { data, error } = await supabase
+        .from("product_colors")
+        .select("color_name, image")
+        .eq("product_id", Number(id));
+
+      if (!isMounted) return;
+
+      if (error) {
+        console.error("Colour image loading error:", error);
+        setColorImages([]);
+        return;
+      }
+
+      setColorImages(data || []);
+    }
+
+    if (product) {
+      loadColorImages();
+    } else {
+      setColorImages([]);
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id, product]);
+
+  // Reset selections when the product changes.
   useEffect(() => {
     setSelectedSize("");
     setSelectedColor(null);
@@ -356,7 +379,7 @@ function ProductDetails() {
     setReviewError("");
   }, [id]);
 
-  // Prevent background scrolling while the size guide is open.
+  // Prevent background scrolling while size guide is open.
   useEffect(() => {
     if (!showSizeGuide) return;
 
@@ -383,7 +406,7 @@ function ProductDetails() {
     }
   }, [showSizeGuide]);
 
-  // Save reviews locally for each product.
+  // Save local reviews.
   useEffect(() => {
     if (loadedReviewProduct !== id) return;
 
@@ -393,13 +416,10 @@ function ProductDetails() {
         JSON.stringify(reviews)
       );
     } catch {
-      setReviewError(
-        "Storage is full. Please try a smaller photo."
-      );
+      setReviewError("Storage is full. Please try a smaller photo.");
     }
   }, [reviews, id, loadedReviewProduct]);
 
-  // Loading and error screens.
   if (productLoading) {
     return (
       <main className="product-not-found">
@@ -421,22 +441,97 @@ function ProductDetails() {
     return <Navigate to="/shop" replace />;
   }
 
-  // Product options come from actual Supabase stock variants.
-  const sizes = getUniqueValues(stockVariants, "size");
-
-  const colors = getUniqueValues(stockVariants, "color").map(
+  // Build the colour list.
+  const stockColors = getUniqueValues(stockVariants, "color").map(
     (name) => ({
       name,
       hex: COLOR_HEX[name] || "#E8B5C5",
+      image: "",
     })
   );
 
-  const materials = getUniqueValues(
-    stockVariants,
+  const colorMap = new Map();
+
+  stockColors.forEach((color) => {
+    colorMap.set(color.name.toLowerCase(), color);
+  });
+
+  colorImages.forEach((item) => {
+    if (!item.color_name) return;
+
+    const key = item.color_name.trim().toLowerCase();
+    const existing = colorMap.get(key);
+
+    colorMap.set(key, {
+      name: item.color_name.trim(),
+      hex:
+        existing?.hex ||
+        COLOR_HEX[item.color_name] ||
+        "#E8B5C5",
+      image: item.image || existing?.image || "",
+    });
+  });
+
+  const colors = Array.from(colorMap.values());
+
+  // A product only requires colour selection if real colours exist.
+  const hasColorOptions = colors.length > 0;
+
+  // A product only requires material selection if real materials exist.
+  const selectedColorKey = hasColorOptions
+    ? selectedColor?.name
+    : "Default";
+
+  const colorScopedVariants = hasColorOptions
+    ? selectedColor
+      ? stockVariants.filter((variant) =>
+          sameOption(variant.color, selectedColorKey)
+        )
+      : []
+    : stockVariants.filter((variant) =>
+        isDefaultOption(variant.color)
+      );
+
+  // Sizes available for the current colour.
+  const sizes = getUniqueValues(
+    colorScopedVariants,
+    "size"
+  );
+
+  // Products without colours can show sizes immediately.
+  const hasSizes = sizes.length > 0;
+
+  // Materials available for the current colour.
+  const materialSourceVariants = colorScopedVariants;
+
+  const allMaterials = getUniqueValues(
+    materialSourceVariants,
     "material"
   );
 
-  const hasSizes = sizes.length > 0;
+  const hasMaterialOptions = allMaterials.length > 0;
+
+  // Show materials matching the selected size.
+  const materialVariants = hasSizes
+    ? selectedSize
+      ? materialSourceVariants.filter((variant) =>
+          sameOption(variant.size, selectedSize)
+        )
+      : []
+    : materialSourceVariants;
+
+  const materials = getUniqueValues(
+    materialVariants,
+    "material"
+  );
+
+  const selectedColorImage =
+    colorImages.find((item) =>
+      sameOption(item.color_name, selectedColor?.name)
+    )?.image || "";
+
+  const displayedProductImage =
+    selectedColorImage || product.image;
 
   const fields = getMeasurementFields(product.category);
   const sizeChart = getSizeChart(product.category);
@@ -445,27 +540,40 @@ function ProductDetails() {
     (item) => Number(item.id) === Number(product.id)
   );
 
+  // Default values are used internally when options do not exist.
   const stockSize = hasSizes ? selectedSize : "One Size";
+  const stockColor = hasColorOptions
+    ? selectedColor?.name
+    : "Default";
+  const stockMaterial = hasMaterialOptions
+    ? selectedMaterial
+    : "Default";
 
-  // Match exact size + colour + material combination.
+  // Find the exact stock combination.
   const matchingStock =
-    selectedColor && selectedMaterial && stockSize
+    (!hasColorOptions || selectedColor) &&
+    (!hasSizes || selectedSize) &&
+    (!hasMaterialOptions || selectedMaterial)
       ? stockVariants.find(
           (variant) =>
-            variant.size === stockSize &&
-            variant.color === selectedColor.name &&
-            variant.material === selectedMaterial
+            sameOption(variant.size, stockSize) &&
+            sameOption(variant.color, stockColor) &&
+            sameOption(variant.material, stockMaterial)
         )
       : null;
 
   const availableStock = matchingStock
-    ? Number(matchingStock.stock_quantity)
+    ? Math.max(
+        0,
+        Number(matchingStock.stock_quantity) || 0
+      )
     : 0;
 
+  // Only require options that actually exist for this product.
   const hasAllOptions =
-    Boolean(selectedColor) &&
-    Boolean(selectedMaterial) &&
-    (!hasSizes || Boolean(selectedSize));
+    (!hasColorOptions || Boolean(selectedColor)) &&
+    (!hasSizes || Boolean(selectedSize)) &&
+    (!hasMaterialOptions || Boolean(selectedMaterial));
 
   const stockReady =
     !stockLoading &&
@@ -507,54 +615,62 @@ function ProductDetails() {
       : value;
   }
 
+  function handleColorSelect(color) {
+    setSelectedColor(color);
+    setSelectedSize("");
+    setSelectedMaterial("");
+    setMeasurements({});
+    setQuantity(1);
+    setAdded(false);
+  }
+
+  function handleSizeSelect(size) {
+    setSelectedSize(size);
+    setSelectedMaterial("");
+    setMeasurements({});
+    setQuantity(1);
+    setAdded(false);
+  }
+
+  function handleMaterialSelect(material) {
+    setSelectedMaterial(material);
+    setQuantity(1);
+    setAdded(false);
+  }
+
   function handleAddToCart() {
+    if (hasColorOptions && !selectedColor) {
+      alert("Please select a colour shade first ♡");
+      return;
+    }
+
     if (hasSizes && !selectedSize) {
       alert("Please select a size first ♡");
       return;
     }
 
-    if (!selectedColor) {
-      alert("Please select a colour shade first ♡");
-      return;
-    }
-
-    if (!selectedMaterial) {
+    if (hasMaterialOptions && !selectedMaterial) {
       alert("Please select a material first ♡");
       return;
     }
 
     if (stockLoading) {
-      alert(
-        "Please wait while we check stock availability ♡"
-      );
+      alert("Please wait while we check stock availability ♡");
       return;
     }
 
     if (stockError) {
-      alert(
-        "Stock information is unavailable. Please refresh and try again."
-      );
+      alert("Stock information is unavailable. Please refresh and try again.");
       return;
     }
 
-    if (!matchingStock) {
-      alert(
-        "This selected combination is currently unavailable ♡"
-      );
-      return;
-    }
-
-    if (availableStock <= 0) {
-      alert(
-        "Sorry, this item is currently out of stock ♡"
-      );
+    if (!matchingStock || availableStock <= 0) {
+      alert("This selected combination is currently unavailable ♡");
       return;
     }
 
     if (quantity > availableStock) {
-      alert(
-        `Only ${availableStock} item(s) are currently available.`
-      );
+      alert(`Only ${availableStock} item(s) are currently available.`);
       setQuantity(Math.max(1, availableStock));
       return;
     }
@@ -568,9 +684,9 @@ function ProductDetails() {
     const result = addToCart({
       ...product,
       selectedSize: stockSize,
-      selectedColor: selectedColor.name,
-      selectedColorHex: selectedColor.hex,
-      selectedMaterial,
+      selectedColor: stockColor,
+      selectedColorHex: selectedColor?.hex || "",
+      selectedMaterial: stockMaterial,
       measurements: cleanedMeasurements,
       quantity,
       availableStock,
@@ -578,8 +694,7 @@ function ProductDetails() {
 
     if (result?.success === false) {
       alert(
-        result.message ||
-          "Unable to add this quantity to your bag."
+        result.message || "Unable to add this quantity to your bag."
       );
       return;
     }
@@ -594,17 +709,13 @@ function ProductDetails() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setReviewError(
-        "Please select a valid image file."
-      );
+      setReviewError("Please select a valid image file.");
       event.target.value = "";
       return;
     }
 
     if (file.size > 1024 * 1024) {
-      setReviewError(
-        "Please choose an image smaller than 1 MB."
-      );
+      setReviewError("Please choose an image smaller than 1 MB.");
       event.target.value = "";
       return;
     }
@@ -617,9 +728,7 @@ function ProductDetails() {
     };
 
     reader.onerror = () => {
-      setReviewError(
-        "Could not read this image. Please try again."
-      );
+      setReviewError("Could not read this image. Please try again.");
     };
 
     reader.readAsDataURL(file);
@@ -631,30 +740,22 @@ function ProductDetails() {
     setReviewMessage("");
 
     if (!reviewName.trim() || !reviewComment.trim()) {
-      setReviewError(
-        "Please enter your name and review."
-      );
+      setReviewError("Please enter your name and review.");
       return;
     }
 
     if (reviewName.trim().length > 40) {
-      setReviewError(
-        "Name must be 40 characters or fewer."
-      );
+      setReviewError("Name must be 40 characters or fewer.");
       return;
     }
 
     if (reviewComment.trim().length > 500) {
-      setReviewError(
-        "Review must be 500 characters or fewer."
-      );
+      setReviewError("Review must be 500 characters or fewer.");
       return;
     }
 
     const newReview = {
-      id: `${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2)}`,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       name: reviewName.trim(),
       comment: reviewComment.trim(),
       rating: reviewRating,
@@ -668,10 +769,7 @@ function ProductDetails() {
       helpfulBy: [],
     };
 
-    setReviews((current) => [
-      newReview,
-      ...current,
-    ]);
+    setReviews((current) => [newReview, ...current]);
 
     setReviewName("");
     setReviewComment("");
@@ -682,9 +780,7 @@ function ProductDetails() {
       photoInputRef.current.value = "";
     }
 
-    setReviewMessage(
-      "Your review has been added. Thank you! ♡"
-    );
+    setReviewMessage("Your review has been added. Thank you! ♡");
   }
 
   function handleHelpful(reviewId) {
@@ -699,17 +795,13 @@ function ProductDetails() {
           ...review,
           helpful: Math.max(
             0,
-            (review.helpful || 0) +
-              (alreadyMarked ? -1 : 1)
+            (review.helpful || 0) + (alreadyMarked ? -1 : 1)
           ),
           helpfulBy: alreadyMarked
             ? review.helpfulBy.filter(
                 (item) => item !== "visitor"
               )
-            : [
-                ...(review.helpfulBy || []),
-                "visitor",
-              ],
+            : [...(review.helpfulBy || []), "visitor"],
         };
       })
     );
@@ -718,25 +810,16 @@ function ProductDetails() {
   return (
     <main className="product-details-page">
       <nav className="product-details-nav">
-        <Link
-          to="/shop"
-          className="back-to-shop"
-        >
+        <Link to="/shop" className="back-to-shop">
           <ArrowLeft size={17} />
           Back to Shop
         </Link>
 
-        <Link
-          to="/"
-          className="product-logo"
-        >
+        <Link to="/" className="product-logo">
           bashie<span>♡</span>
         </Link>
 
-        <Link
-          to="/cart"
-          className="product-cart-link"
-        >
+        <Link to="/cart" className="product-cart-link">
           <ShoppingBag size={19} />
           Bag ({cartCount})
         </Link>
@@ -745,8 +828,10 @@ function ProductDetails() {
       <section className="product-details-container">
         <div className="product-gallery">
           <img
-            src={product.image}
-            alt={product.name}
+            src={displayedProductImage}
+            alt={`${product.name}${
+              selectedColor ? ` - ${selectedColor.name}` : ""
+            }`}
           />
         </div>
 
@@ -758,14 +843,14 @@ function ProductDetails() {
           <h1>{product.name}</h1>
 
           <h2>
-            Rs.{" "}
-            {Number(product.price).toLocaleString("en-LK")}
+            Rs. {Number(product.price).toLocaleString("en-LK")}
           </h2>
 
           <p className="product-description">
             {product.description}
           </p>
 
+          {/* SIZE */}
           {hasSizes && (
             <div className="product-option">
               <div className="size-selection-heading">
@@ -777,9 +862,7 @@ function ProductDetails() {
                   <button
                     type="button"
                     className="size-guide-trigger"
-                    onClick={() =>
-                      setShowSizeGuide(true)
-                    }
+                    onClick={() => setShowSizeGuide(true)}
                   >
                     <Ruler size={15} />
                     Size Guide ♡
@@ -787,157 +870,162 @@ function ProductDetails() {
                 )}
               </div>
 
-              <div className="product-size-options">
-                {sizes.map((size) => (
+              {hasColorOptions && !selectedColor ? (
+                <p className="stock-select-message">
+                  Choose a colour first to see its available sizes.
+                </p>
+              ) : sizes.length === 0 ? (
+                <p className="stock-error-message">
+                  <AlertCircle size={15} />
+                  No sizes are available for this product.
+                </p>
+              ) : (
+                <div className="product-size-options">
+                  {sizes.map((size) => (
+                    <button
+                      type="button"
+                      key={size}
+                      className={selectedSize === size ? "selected" : ""}
+                      onClick={() => handleSizeSelect(size)}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* MEASUREMENTS */}
+          {fields.length > 0 && hasSizes && selectedSize && (
+            <div className="product-option measurement-option">
+              <div className="measurement-heading">
+                <div>
+                  <h3>
+                    <Ruler size={16} />
+                    Custom Measurements
+                  </h3>
+
+                  <p>
+                    Optional · Enter your measurements in centimetres.
+                  </p>
+                </div>
+
+                <span className="measurement-size-label">
+                  Size {selectedSize}
+                </span>
+              </div>
+
+              <div className="measurement-grid">
+                {fields.map((field) => (
+                  <label key={field.key}>
+                    <span>{field.label}</span>
+
+                    <div className="measurement-input-wrap">
+                      <input
+                        type="number"
+                        min="0"
+                        max="300"
+                        step="0.1"
+                        value={measurements[field.key] || ""}
+                        onChange={(event) =>
+                          handleMeasurementChange(
+                            field.key,
+                            event.target.value
+                          )
+                        }
+                        placeholder="Optional"
+                      />
+
+                      <span>cm</span>
+                    </div>
+                  </label>
+                ))}
+              </div>
+
+              <p className="measurement-note">
+                ♡ You can leave any or all fields blank.
+              </p>
+            </div>
+          )}
+
+          {/* COLOUR */}
+          {hasColorOptions && (
+            <div className="product-option">
+              <h3>
+                Select Colour Shade{" "}
+                <span>{selectedColor?.name || ""}</span>
+              </h3>
+
+              <div className="product-shade-options">
+                {colors.map((color) => (
                   <button
                     type="button"
-                    key={size}
+                    key={color.name}
                     className={
-                      selectedSize === size
+                      selectedColor?.name === color.name
                         ? "selected"
                         : ""
                     }
-                    onClick={() => {
-                      setSelectedSize(size);
-                      setMeasurements({});
-                      setQuantity(1);
-                      setAdded(false);
-                    }}
+                    onClick={() => handleColorSelect(color)}
                   >
-                    {size}
+                    <span
+                      className="shade-dot"
+                      style={{ backgroundColor: color.hex }}
+                    />
+
+                    {color.name}
+
+                    {selectedColor?.name === color.name && (
+                      <Check size={14} />
+                    )}
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {fields.length > 0 &&
-            hasSizes &&
-            selectedSize && (
-              <div className="product-option measurement-option">
-                <div className="measurement-heading">
-                  <div>
-                    <h3>
-                      <Ruler size={16} />
-                      Custom Measurements
-                    </h3>
+          {/* MATERIAL */}
+          {hasMaterialOptions && (
+            <div className="product-option">
+              <h3>
+                Select Material{" "}
+                <span>{selectedMaterial}</span>
+              </h3>
 
-                    <p>
-                      Optional · Enter your measurements
-                      in centimetres.
-                    </p>
-                  </div>
+              {hasSizes && !selectedSize ? (
+                <p className="stock-select-message">
+                  Select a size to see available materials.
+                </p>
+              ) : materials.length > 0 ? (
+                <div className="product-material-options">
+                  {materials.map((material) => (
+                    <button
+                      type="button"
+                      key={material}
+                      className={
+                        selectedMaterial === material
+                          ? "selected"
+                          : ""
+                      }
+                      onClick={() => handleMaterialSelect(material)}
+                    >
+                      {material}
 
-                  <span className="measurement-size-label">
-                    Size {selectedSize}
-                  </span>
-                </div>
-
-                <div className="measurement-grid">
-                  {fields.map((field) => (
-                    <label key={field.key}>
-                      <span>{field.label}</span>
-
-                      <div className="measurement-input-wrap">
-                        <input
-                          type="number"
-                          min="0"
-                          max="300"
-                          step="0.1"
-                          value={
-                            measurements[field.key] || ""
-                          }
-                          onChange={(event) =>
-                            handleMeasurementChange(
-                              field.key,
-                              event.target.value
-                            )
-                          }
-                          placeholder="Optional"
-                        />
-
-                        <span>cm</span>
-                      </div>
-                    </label>
+                      {selectedMaterial === material && (
+                        <Check size={14} />
+                      )}
+                    </button>
                   ))}
                 </div>
-
-                <p className="measurement-note">
-                  ♡ You can leave any or all fields blank.
+              ) : (
+                <p className="stock-error-message">
+                  <AlertCircle size={15} />
+                  No materials are available for this selection.
                 </p>
-              </div>
-            )}
-
-          <div className="product-option">
-            <h3>
-              Select Colour Shade{" "}
-              <span>{selectedColor?.name || ""}</span>
-            </h3>
-
-            <div className="product-shade-options">
-              {colors.map((color) => (
-                <button
-                  type="button"
-                  key={color.name}
-                  className={
-                    selectedColor?.name === color.name
-                      ? "selected"
-                      : ""
-                  }
-                  onClick={() => {
-                    setSelectedColor(color);
-                    setQuantity(1);
-                    setAdded(false);
-                  }}
-                >
-                  <span
-                    className="shade-dot"
-                    style={{
-                      backgroundColor: color.hex,
-                    }}
-                  />
-
-                  {color.name}
-
-                  {selectedColor?.name === color.name && (
-                    <Check size={14} />
-                  )}
-                </button>
-              ))}
+              )}
             </div>
-          </div>
-
-          <div className="product-option">
-            <h3>
-              Select Material{" "}
-              <span>{selectedMaterial}</span>
-            </h3>
-
-            <div className="product-material-options">
-              {materials.map((material) => (
-                <button
-                  type="button"
-                  key={material}
-                  className={
-                    selectedMaterial === material
-                      ? "selected"
-                      : ""
-                  }
-                  onClick={() => {
-                    setSelectedMaterial(material);
-                    setQuantity(1);
-                    setAdded(false);
-                  }}
-                >
-                  {material}
-
-                  {selectedMaterial === material && (
-                    <Check size={14} />
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
           {/* STOCK AVAILABILITY */}
           <div className="product-stock-card">
@@ -962,8 +1050,13 @@ function ProductDetails() {
               </p>
             ) : !hasAllOptions ? (
               <p className="stock-select-message">
-                Select your size, colour and material
-                to check availability.
+                {hasColorOptions && !selectedColor
+                  ? "Select a colour to check availability."
+                  : hasSizes && !selectedSize
+                    ? "Select a size to check availability."
+                    : hasMaterialOptions && !selectedMaterial
+                      ? "Select a material to check availability."
+                      : "Select your options to check availability."}
               </p>
             ) : !matchingStock ? (
               <p className="stock-error-message">
@@ -988,16 +1081,15 @@ function ProductDetails() {
             )}
           </div>
 
-          <div className="product-option">
+          {/* QUANTITY */}
+          <div className="product-option product-quantity-section">
             <h3>Quantity</h3>
 
             <div className="product-quantity">
               <button
                 type="button"
                 onClick={() =>
-                  setQuantity((current) =>
-                    Math.max(1, current - 1)
-                  )
+                  setQuantity((current) => Math.max(1, current - 1))
                 }
                 disabled={quantity <= 1}
                 aria-label="Decrease quantity"
@@ -1011,12 +1103,7 @@ function ProductDetails() {
                 type="button"
                 onClick={() =>
                   setQuantity((current) =>
-                    Math.min(
-                      current + 1,
-                      stockReady
-                        ? availableStock
-                        : current
-                    )
+                    Math.min(current + 1, availableStock)
                   )
                 }
                 disabled={
@@ -1037,20 +1124,25 @@ function ProductDetails() {
             )}
           </div>
 
+          {/* ACTION BUTTONS */}
           <div className="product-action-buttons">
             <button
               type="button"
-              className="product-add-to-bag"
+              className={`product-add-to-bag ${added ? "added" : ""}`}
               onClick={handleAddToCart}
               disabled={
                 stockLoading ||
                 Boolean(stockError) ||
-                (hasAllOptions &&
-                  (!matchingStock ||
-                    availableStock <= 0))
+                !hasAllOptions ||
+                !matchingStock ||
+                availableStock <= 0
               }
             >
-              <ShoppingBag size={18} />
+              {added ? (
+                <Check size={18} />
+              ) : (
+                <ShoppingBag size={18} />
+              )}
 
               {added
                 ? "Added to Bag ♡"
@@ -1069,9 +1161,7 @@ function ProductDetails() {
             >
               <Heart
                 size={20}
-                fill={
-                  isWishlisted ? "currentColor" : "none"
-                }
+                fill={isWishlisted ? "currentColor" : "none"}
               />
             </button>
           </div>
@@ -1118,9 +1208,7 @@ function ProductDetails() {
                 A LITTLE HELP FROM BASHIE
               </span>
 
-              <h2 id="size-guide-title">
-                Find Your Fit ♡
-              </h2>
+              <h2 id="size-guide-title">Find Your Fit ♡</h2>
 
               <p>
                 A little guide to understanding our{" "}
@@ -1134,9 +1222,7 @@ function ProductDetails() {
               <div className="size-guide-unit-toggle">
                 <button
                   type="button"
-                  className={
-                    sizeUnit === "cm" ? "active" : ""
-                  }
+                  className={sizeUnit === "cm" ? "active" : ""}
                   onClick={() => setSizeUnit("cm")}
                 >
                   CM
@@ -1144,9 +1230,7 @@ function ProductDetails() {
 
                 <button
                   type="button"
-                  className={
-                    sizeUnit === "in" ? "active" : ""
-                  }
+                  className={sizeUnit === "in" ? "active" : ""}
                   onClick={() => setSizeUnit("in")}
                 >
                   Inches
@@ -1203,8 +1287,7 @@ function ProductDetails() {
 
               <p>
                 Sample size-chart values for demonstration only.
-                Actual garment measurements should be confirmed
-                before ordering.
+                Actual garment measurements should be confirmed before ordering.
               </p>
             </div>
 
@@ -1216,10 +1299,7 @@ function ProductDetails() {
 
               <div className="size-guide-tips">
                 {sizeChart.tips.map((tip) => (
-                  <div
-                    className="size-guide-tip"
-                    key={tip.label}
-                  >
+                  <div className="size-guide-tip" key={tip.label}>
                     <span>{tip.label}</span>
                     <p>{tip.description}</p>
                   </div>
@@ -1261,9 +1341,7 @@ function ProductDetails() {
         <div className="reviews-summary">
           <div className="reviews-average">
             <strong>
-              {totalReviews
-                ? averageRating.toFixed(1)
-                : "—"}
+              {totalReviews ? averageRating.toFixed(1) : "—"}
             </strong>
 
             <div className="reviews-average-stars">
@@ -1282,9 +1360,7 @@ function ProductDetails() {
 
             <span>
               {totalReviews}{" "}
-              {totalReviews === 1
-                ? "review"
-                : "reviews"}
+              {totalReviews === 1 ? "review" : "reviews"}
             </span>
           </div>
 
@@ -1292,8 +1368,7 @@ function ProductDetails() {
             {ratingCounts.map(({ rating, count }) => (
               <div className="rating-row" key={rating}>
                 <span>
-                  {rating}{" "}
-                  <Star size={12} fill="currentColor" />
+                  {rating} <Star size={12} fill="currentColor" />
                 </span>
 
                 <div className="rating-bar">
@@ -1301,17 +1376,13 @@ function ProductDetails() {
                     className="rating-bar-fill"
                     style={{
                       width: `${
-                        totalReviews
-                          ? (count / totalReviews) * 100
-                          : 0
+                        totalReviews ? (count / totalReviews) * 100 : 0
                       }%`,
                     }}
                   />
                 </div>
 
-                <span className="rating-count">
-                  {count}
-                </span>
+                <span className="rating-count">{count}</span>
               </div>
             ))}
           </div>
@@ -1338,10 +1409,7 @@ function ProductDetails() {
             </div>
           </div>
 
-          <form
-            onSubmit={handleSubmitReview}
-            className="review-form"
-          >
+          <form onSubmit={handleSubmitReview} className="review-form">
             <label>Your Rating</label>
 
             <div className="review-star-picker">
@@ -1349,18 +1417,14 @@ function ProductDetails() {
                 <button
                   type="button"
                   key={star}
-                  className={
-                    star <= reviewRating ? "active" : ""
-                  }
+                  className={star <= reviewRating ? "active" : ""}
                   onClick={() => setReviewRating(star)}
                   aria-label={`Rate ${star} out of 5 stars`}
                 >
                   <Star
                     size={25}
                     fill={
-                      star <= reviewRating
-                        ? "currentColor"
-                        : "none"
+                      star <= reviewRating ? "currentColor" : "none"
                     }
                   />
                 </button>
@@ -1380,32 +1444,24 @@ function ProductDetails() {
               </span>
             </div>
 
-            <label htmlFor="review-name">
-              Your Name
-            </label>
+            <label htmlFor="review-name">Your Name</label>
 
             <input
               id="review-name"
               type="text"
               placeholder="Enter your name"
               value={reviewName}
-              onChange={(event) =>
-                setReviewName(event.target.value)
-              }
+              onChange={(event) => setReviewName(event.target.value)}
               maxLength={40}
             />
 
-            <label htmlFor="review-comment">
-              Your Review
-            </label>
+            <label htmlFor="review-comment">Your Review</label>
 
             <textarea
               id="review-comment"
               placeholder="Share your experience with this product..."
               value={reviewComment}
-              onChange={(event) =>
-                setReviewComment(event.target.value)
-              }
+              onChange={(event) => setReviewComment(event.target.value)}
               maxLength={500}
               rows={4}
             />
@@ -1427,24 +1483,17 @@ function ProductDetails() {
               <button
                 type="button"
                 className="review-upload-button"
-                onClick={() =>
-                  photoInputRef.current?.click()
-                }
+                onClick={() => photoInputRef.current?.click()}
               >
                 <Camera size={17} />
-                {reviewPhoto
-                  ? "Change Photo"
-                  : "Add a Photo"}
+                {reviewPhoto ? "Change Photo" : "Add a Photo"}
               </button>
 
               <span>Optional · Max 1 MB</span>
 
               {reviewPhoto && (
                 <div className="review-photo-preview">
-                  <img
-                    src={reviewPhoto}
-                    alt="Review upload preview"
-                  />
+                  <img src={reviewPhoto} alt="Review upload preview" />
 
                   <button
                     type="button"
@@ -1463,21 +1512,14 @@ function ProductDetails() {
             </div>
 
             {reviewError && (
-              <p className="review-error">
-                {reviewError}
-              </p>
+              <p className="review-error">{reviewError}</p>
             )}
 
             {reviewMessage && (
-              <p className="review-success">
-                {reviewMessage}
-              </p>
+              <p className="review-success">{reviewMessage}</p>
             )}
 
-            <button
-              type="submit"
-              className="submit-review-button"
-            >
+            <button type="submit" className="submit-review-button">
               Submit Review <Heart size={16} />
             </button>
           </form>
@@ -1489,9 +1531,7 @@ function ProductDetails() {
 
             <span>
               {totalReviews}{" "}
-              {totalReviews === 1
-                ? "review"
-                : "reviews"}
+              {totalReviews === 1 ? "review" : "reviews"}
             </span>
           </div>
 
@@ -1504,15 +1544,13 @@ function ProductDetails() {
               <h3>No reviews yet ♡</h3>
 
               <p>
-                Be the first to share your thoughts about
-                this lovely piece!
+                Be the first to share your thoughts about this lovely piece!
               </p>
             </div>
           ) : (
             reviews.map((review) => {
               const markedHelpful =
-                review.helpfulBy?.includes("visitor") ||
-                false;
+                review.helpfulBy?.includes("visitor") || false;
 
               return (
                 <article
@@ -1560,13 +1598,9 @@ function ProductDetails() {
                     <button
                       type="button"
                       className={
-                        markedHelpful
-                          ? "helpful-active"
-                          : ""
+                        markedHelpful ? "helpful-active" : ""
                       }
-                      onClick={() =>
-                        handleHelpful(review.id)
-                      }
+                      onClick={() => handleHelpful(review.id)}
                     >
                       <ThumbsUp size={15} />
                       Helpful ({review.helpful || 0})

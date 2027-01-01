@@ -1707,3 +1707,194 @@
     font-size: 10px;
   }
 }
+
+/* =========================================
+   BASHIE - PRODUCT OPTIONS & BAG REFINEMENT
+========================================= */
+
+/* Smooth option transitions */
+.product-size-options button,
+.product-shade-options button,
+.product-material-options button {
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.product-size-options button:hover,
+.product-shade-options button:hover,
+.product-material-options button:hover {
+  transform: translateY(-2px);
+}
+
+/* Selected size */
+.product-size-options button.selected {
+  background: #c47798;
+  border-color: #c47798;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(196, 119, 152, 0.18);
+}
+
+/* Selected colour and material */
+.product-shade-options button.selected,
+.product-material-options button.selected {
+  background: #fff0f5;
+  border-color: #c47798;
+  color: #a85479;
+  box-shadow: 0 3px 10px rgba(196, 119, 152, 0.08);
+}
+
+/* Quantity section */
+.product-quantity-section {
+  padding: 15px 17px !important;
+  margin-top: 2px !important;
+  margin-bottom: 17px !important;
+  border: 1px solid #f0dce5 !important;
+  border-radius: 14px !important;
+  background: #fff9fb !important;
+}
+
+.product-quantity-section > h3 {
+  margin-bottom: 12px !important;
+}
+
+/* Quantity control */
+.product-quantity {
+  min-height: 46px;
+  gap: 19px;
+  padding: 5px 8px;
+  border: 1px solid #edd9e2;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.product-quantity button {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #fff0f5;
+  color: #a85479;
+  transition: 0.2s ease;
+}
+
+.product-quantity button:not(:disabled):hover {
+  background: #f4d8e4;
+  transform: scale(1.05);
+}
+
+.product-quantity span {
+  min-width: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Add to Bag button */
+.product-action-buttons {
+  gap: 12px;
+  margin-top: 2px;
+}
+
+.product-add-to-bag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 53px;
+  padding: 12px 20px;
+  border: 1px solid #c47798;
+  border-radius: 13px;
+  background: #c47798;
+  color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.15px;
+  box-shadow: 0 5px 14px rgba(196, 119, 152, 0.16);
+  cursor: pointer;
+  transition: 0.22s ease;
+}
+
+.product-add-to-bag:not(:disabled):hover {
+  background: #ad6485;
+  border-color: #ad6485;
+  box-shadow: 0 7px 18px rgba(173, 100, 133, 0.22);
+  transform: translateY(-2px);
+}
+
+.product-add-to-bag:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.product-add-to-bag:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.product-add-to-bag.added {
+  background: #729b7e;
+  border-color: #729b7e;
+  opacity: 1;
+}
+
+/* Wishlist */
+.product-wishlist-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 53px;
+  height: 53px;
+  border: 1px solid #edd9e2;
+  border-radius: 13px;
+  background: #fff7fa;
+  color: #bd7896;
+  cursor: pointer;
+  transition: 0.22s ease;
+}
+
+.product-wishlist-button:hover {
+  background: #f9e4ed;
+  border-color: #ce87a5;
+  transform: translateY(-2px);
+}
+
+.product-wishlist-button.wishlisted {
+  background: #f9e4ed;
+  border-color: #ce87a5;
+  color: #b65e83;
+}
+
+/* Stock information */
+.product-stock-card {
+  background: linear-gradient(135deg, #fff8fb, #fff3f7);
+  border-color: #efd9e3;
+  border-radius: 14px;
+}
+
+.stock-quantity-hint {
+  line-height: 1.6;
+}
+
+/* Mobile */
+@media (max-width: 500px) {
+  .product-quantity-section {
+    padding: 13px !important;
+  }
+
+  .product-add-to-bag {
+    min-height: 49px;
+    font-size: 12px;
+    padding: 10px 12px;
+  }
+
+  .product-wishlist-button {
+    width: 49px;
+    height: 49px;
+  }
+
+  .product-action-buttons {
+    gap: 9px;
+  }
+}
